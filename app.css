@@ -159,3 +159,16 @@ body.cli{--bg:#fff;--card:#fff;--ink:#2f1d10;--muted:#7a6552;--line:#ecdcc2;--so
 .cli .btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}.cli .btn.danger{background:#b3261e;color:#fff}
 .cli h2,.cli h3{color:#5b3418}
 .cli .kpi.main span{color:#f6e3c6}.cli .seg button.on{background:#6b3a1a}
+
+.cmdgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.cmdgrid .cmd{margin:0;min-height:76px;background:#fff;border:1.5px solid var(--line);box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.cmdgrid .cmd strong{font-size:18px}
+.cmd small{display:block}.cmd small.falta{color:#b4570f;font-weight:700}
+.abrir{margin-bottom:14px;max-width:560px}.abrir input{flex:1}
+.voltar{margin-bottom:12px}
+.split.cmdview{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
+.cmdview .picker{max-height:62vh}
+.line.falta{color:#b4570f}
+.valor{display:block;font-weight:700;margin:10px 0 4px}.valor input{margin-top:4px;font-size:22px;font-weight:800}
+.troco{min-height:20px;font-weight:700;color:#6b3a1a;margin:4px 0 10px}
+@media(max-width:860px){.split.cmdview{grid-template-columns:minmax(0,1fr)}}

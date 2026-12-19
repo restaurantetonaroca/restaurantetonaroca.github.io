@@ -40,17 +40,15 @@
   </div>
 </section>
 <section id="v-comandas" class="view">
-    <div class="split comandas">
-      <div class="card">
-        <h2>Comandas abertas</h2>
-        <form id="formAbrir" class="row">
-          <input id="novoCliente" placeholder="Nome do cliente" autocomplete="off" required>
-          <button class="btn">Abrir</button>
-        </form>
-        <div id="listaComandas"></div>
-      </div>
-      <div class="card" id="comandaAtual"></div>
+    <div id="cmdLista">
+      <h2 class="pagetitle">Comandas abertas</h2>
+      <form id="formAbrir" class="row abrir">
+        <input id="novoCliente" placeholder="Nome do cliente" autocomplete="off" required>
+        <button class="btn">Abrir comanda</button>
+      </form>
+      <div id="listaComandas" class="cmdgrid"></div>
     </div>
+    <div id="comandaAtual" hidden></div>
   </section>
 
 <section id="v-pedidos" class="view">

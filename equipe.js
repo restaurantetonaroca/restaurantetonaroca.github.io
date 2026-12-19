@@ -16,69 +16,120 @@ addEventListener("hashchange", route);
 const badge = () => { const n = S.pedidos.filter(p => p.status === "novo").length; const b = $("badgePed"); b.hidden = !n; b.textContent = n; };
 
 // ---------- comandas ----------
-let sel = null, busca = "";
+let sel = null, busca = "", catSel = "";
+const FORMAS = ["Pix", "Dinheiro", "Débito", "Crédito"];
 const abertas = () => S.comandas.filter(c => c.status === "aberta").sort((a, b) => a.abertaEm - b.abertaEm);
+const pagoComanda = c => (c.pagamentos || []).reduce((a, p) => a + p.valor, 0);
+const faltaComanda = c => Math.round((totalComanda(c) - pagoComanda(c)) * 100) / 100;
+const qtdItens = c => c.itens.reduce((a, i) => a + i.qtd, 0);
 const rComandas = () => {
   const ab = abertas();
-  if (!ab.some(c => c.id === sel)) sel = ab[0]?.id || null;
-  $("listaComandas").innerHTML = ab.length ? ab.map(c => `<button class="cmd${c.id === sel ? " on" : ""}" data-id="${c.id}"><span><b>${esc(c.cliente)}</b><small>Aberta às ${hora(c.abertaEm)} · ${c.itens.reduce((a, i) => a + i.qtd, 0)} itens</small></span><strong>${brl(totalComanda(c))}</strong></button>`).join("") : `<p class="empty">Nenhuma comanda aberta.</p>`;
-  rComandaAtual();
+  if (sel && !ab.some(c => c.id === sel)) sel = null;
+  $("cmdLista").hidden = !!sel; $("comandaAtual").hidden = !sel;
+  if (sel) return rComandaAtual();
+  $("listaComandas").innerHTML = ab.length ? ab.map(c => { const pg = pagoComanda(c);
+    return `<button class="cmd" data-id="${c.id}"><span><b>${esc(c.cliente)}</b><small>Aberta às ${hora(c.abertaEm)} · ${qtdItens(c)} ${qtdItens(c) === 1 ? "item" : "itens"}</small>${pg ? `<small class="falta">Já pagou ${brl(pg)} · falta ${brl(faltaComanda(c))}</small>` : ""}</span><strong>${brl(totalComanda(c))}</strong></button>`; }).join("")
+    : `<p class="empty">Nenhuma comanda aberta. Digite o nome do cliente acima para abrir.</p>`;
 };
+const abrirComanda = id => { sel = id; busca = ""; catSel = ""; rComandas(); scrollTo(0, 0); };
 const rComandaAtual = () => {
-  const c = S.comandas.find(x => x.id === sel), el = $("comandaAtual");
-  if (!c) { el.innerHTML = `<p class="empty">Abra uma comanda com o nome do cliente para começar.</p>`; return; }
-  const q = busca.toLowerCase();
-  const menu = menuAtual().filter(m => noSalao(m) && (!q || (m.nome + m.cat + (m.desc || "")).toLowerCase().includes(q))).sort((a, b) => (b.convite ? 1 : 0) - (a.convite ? 1 : 0));
-  el.innerHTML = `<div class="row between"><h2>${esc(c.cliente)}</h2><span class="muted">Aberta às ${hora(c.abertaEm)}</span></div>
-    ${c.itens.length ? c.itens.map((i, k) => `<div class="citem"><span><b>${esc(i.nome)}</b><small>${brl(i.preco)} cada</small></span>
-      <div class="qty"><button class="min" data-dec="${k}" aria-label="Tirar">−</button><span>${i.qtd}</span><button data-inc="${k}" aria-label="Mais um">+</button></div><b>${brl(i.preco * i.qtd)}</b></div>`).join("") : `<p class="empty">Comanda vazia. Toque nos itens abaixo para lançar.</p>`}
-    <div class="line"><span>Subtotal</span><span>${brl(somaItens(c.itens))}</span></div>
-    <div class="line"><label for="desc">Desconto (R$)</label><input id="desc" type="number" min="0" step="0.5" inputmode="decimal" value="${c.desconto || ""}" style="max-width:120px"></div>
-    <div class="line total"><span>Total</span><span id="totC">${brl(totalComanda(c))}</span></div>
-    <div class="row wrap" style="margin:10px 0 18px"><button class="btn" id="fechar"${c.itens.length ? "" : " disabled"}>Fechar conta</button><button class="btn ghost" id="dividir">Dividir</button><button class="btn ghost" id="cancelarCmd">Cancelar comanda</button></div>
-    <h3>Lançar itens</h3>
-    <input id="buscaItem" placeholder="Buscar no cardápio" value="${esc(busca)}" autocomplete="off" style="margin-bottom:10px">
-    <div class="picker">${menu.map(m => `<button data-add="${esc(m.id)}" class="${m.convite ? "conv" : m.almoco ? "alm" : ""}"><b>${esc(m.nome)}</b><small>${brl(m.preco)}</small></button>`).join("") || `<p class="muted">Nada encontrado.</p>`}</div>`;
+  const c = S.comandas.find(x => x.id === sel), el = $("comandaAtual"); if (!c) return;
+  const q = busca.toLowerCase(), cs = cats(noSalao);
+  if (catSel && !cs.includes(catSel)) catSel = "";
+  const menu = menuAtual().filter(m => noSalao(m) && (!catSel || m.cat === catSel) && (!q || (m.nome + m.cat + (m.desc || "")).toLowerCase().includes(q))).sort((a, b) => (b.convite ? 1 : 0) - (a.convite ? 1 : 0));
+  const pg = pagoComanda(c);
+  el.innerHTML = `<button class="btn ghost voltar" id="voltarCmd">← Comandas</button>
+  <div class="split cmdview">
+    <div class="card">
+      <div class="row between"><h2>${esc(c.cliente)}</h2><span class="muted">Aberta às ${hora(c.abertaEm)}</span></div>
+      ${c.itens.length ? c.itens.map((i, k) => `<div class="citem"><span><b>${esc(i.nome)}</b><small>${brl(i.preco)} cada</small></span>
+        <div class="qty"><button class="min" data-dec="${k}" aria-label="Tirar">−</button><span>${i.qtd}</span><button data-inc="${k}" aria-label="Mais um">+</button></div><b>${brl(i.preco * i.qtd)}</b></div>`).join("") : `<p class="empty">Comanda vazia. Toque nos itens do cardápio para lançar.</p>`}
+      <div class="line"><span>Subtotal</span><span>${brl(somaItens(c.itens))}</span></div>
+      <div class="line"><label for="desc">Desconto (R$)</label><input id="desc" type="number" min="0" step="0.5" inputmode="decimal" value="${c.desconto || ""}" style="max-width:120px"></div>
+      <div class="line total"><span>Total</span><span id="totC">${brl(totalComanda(c))}</span></div>
+      ${pg ? `<div class="line"><span>Já pago (${esc((c.pagamentos || []).map(p => p.forma).join(", "))})</span><span>${brl(pg)}</span></div><div class="line total falta"><span>Falta receber</span><span id="faltaC">${brl(faltaComanda(c))}</span></div>` : ""}
+      <div class="row wrap" style="margin-top:12px"><button class="btn" id="fechar"${c.itens.length ? "" : " disabled"}>${pg ? "Receber o resto" : "Receber / fechar conta"}</button><button class="btn ghost" id="dividir">Dividir</button><button class="btn ghost" id="cancelarCmd">Cancelar comanda</button></div>
+    </div>
+    <div class="card">
+      <h3>Cardápio</h3>
+      <div class="chips filtro" id="filtroCmd">${["", ...cs].map(x => `<button class="${x === catSel ? "on" : ""}" data-fcat="${esc(x)}">${x ? esc(x) : "Todos"}</button>`).join("")}</div>
+      <input id="buscaItem" placeholder="Buscar no cardápio" value="${esc(busca)}" autocomplete="off" style="margin-bottom:10px">
+      <div class="picker">${menu.map(m => `<button data-add="${esc(m.id)}" class="${m.convite ? "conv" : m.almoco ? "alm" : ""}"><b>${esc(m.nome)}</b><small>${brl(m.preco)}</small></button>`).join("") || `<p class="muted">Nada encontrado.</p>`}</div>
+    </div>
+  </div>`;
 };
 $("formAbrir").addEventListener("submit", e => {
   e.preventDefault(); const n = $("novoCliente").value.trim(); if (!n) return;
   const rep = abertas().some(c => c.cliente.toLowerCase() === n.toLowerCase());
-  const c = { id: uid(), cliente: rep ? `${n} (2)` : n, abertaEm: Date.now(), itens: [], desconto: 0, status: "aberta" };
-  S.comandas.push(c); sel = c.id; save(); $("novoCliente").value = ""; busca = ""; rComandas();
+  const c = { id: uid(), cliente: rep ? `${n} (2)` : n, abertaEm: Date.now(), itens: [], desconto: 0, pagamentos: [], status: "aberta" };
+  S.comandas.push(c); save(); $("novoCliente").value = ""; abrirComanda(c.id);
   if (rep) toast("Já havia comanda com esse nome, criei como (2)");
 });
-$("listaComandas").addEventListener("click", e => { const b = e.target.closest("[data-id]"); if (b) { sel = b.dataset.id; busca = ""; rComandas(); } });
+$("listaComandas").addEventListener("click", e => { const b = e.target.closest("[data-id]"); if (b) abrirComanda(b.dataset.id); });
 $("comandaAtual").addEventListener("click", e => {
-  const b = e.target.closest("button"); if (!b) return; const c = S.comandas.find(x => x.id === sel); if (!c) return;
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.id === "voltarCmd") { sel = null; return rComandas(); }
+  const c = S.comandas.find(x => x.id === sel); if (!c) return;
+  if (b.dataset.fcat !== undefined) { catSel = b.dataset.fcat; rComandaAtual(); return; }
   if (b.dataset.add) { const m = menuAtual().find(x => x.id === b.dataset.add); const ex = c.itens.find(i => i.mid === m.id && i.preco === m.preco); ex ? ex.qtd++ : c.itens.push({ mid: m.id, nome: m.nome, preco: m.preco, custo: m.custo, qtd: 1 }); toast(`+1 ${m.nome}`); }
   else if (b.dataset.inc) c.itens[b.dataset.inc].qtd++;
   else if (b.dataset.dec) { const i = c.itens[b.dataset.dec]; if (--i.qtd <= 0) c.itens.splice(b.dataset.dec, 1); }
   else if (b.id === "fechar") return fecharConta(c);
   else if (b.id === "dividir") return dividir(c);
-  else if (b.id === "cancelarCmd") return modal(`<h2>Cancelar a comanda de ${esc(c.cliente)}?</h2><p class="muted">Ela some da lista e não entra no financeiro.</p><div class="row"><button class="btn danger" id="okCanc">Cancelar comanda</button><button class="btn ghost" data-fechar>Voltar</button></div>`,
-    s => s.querySelector("#okCanc").onclick = () => { c.status = "cancelada"; c.fechadaEm = Date.now(); save(); fecharModal(); rComandas(); });
+  else if (b.id === "cancelarCmd") return modal(`<h2>Cancelar a comanda de ${esc(c.cliente)}?</h2><p class="muted">Ela some da lista e não entra no financeiro.${pagoComanda(c) ? ` Atenção: já tem ${brl(pagoComanda(c))} lançado de pagamento nela.` : ""}</p><div class="row"><button class="btn danger" id="okCanc">Cancelar comanda</button><button class="btn ghost" data-fechar>Voltar</button></div>`,
+    s => s.querySelector("#okCanc").onclick = () => { c.status = "cancelada"; c.fechadaEm = Date.now(); sel = null; save(); fecharModal(); rComandas(); });
   else return;
-  save(); const y = $("comandaAtual").querySelector(".picker")?.scrollTop; rComandas(); const p = $("comandaAtual").querySelector(".picker"); if (p && y) p.scrollTop = y;
+  save(); const y = $("comandaAtual").querySelector(".picker")?.scrollTop; rComandaAtual(); const p = $("comandaAtual").querySelector(".picker"); if (p && y) p.scrollTop = y;
 });
 $("comandaAtual").addEventListener("input", e => {
   const c = S.comandas.find(x => x.id === sel); if (!c) return;
   if (e.target.id === "buscaItem") { busca = e.target.value; const pos = e.target.selectionStart; rComandaAtual(); const i = $("buscaItem"); i.focus(); i.setSelectionRange(pos, pos); }
-  if (e.target.id === "desc") { c.desconto = num(e.target.value); save(); $("totC").textContent = brl(totalComanda(c)); }
+  if (e.target.id === "desc") { c.desconto = num(e.target.value); save(); $("totC").textContent = brl(totalComanda(c)); if ($("faltaC")) $("faltaC").textContent = brl(faltaComanda(c)); }
 });
 const dividir = c => {
   let n = 2; const draw = s => { s.querySelector("#porPessoa").textContent = brl(totalComanda(c) / n); s.querySelector("#nPes").textContent = n; };
-  modal(`<h2>Dividir a conta</h2><p>Total ${brl(totalComanda(c))}</p><div class="row"><div class="qty"><button class="min" id="m">−</button><span id="nPes"></span><button id="p">+</button></div><span>pessoas</span></div><p style="font-size:28px;font-weight:800;margin:14px 0" id="porPessoa"></p><button class="btn ghost" data-fechar>Fechar</button>`,
+  modal(`<h2>Dividir a conta</h2><p>Total ${brl(totalComanda(c))}</p><div class="row"><div class="qty"><button class="min" id="m">−</button><span id="nPes"></span><button id="p">+</button></div><span>pessoas</span></div><p style="font-size:28px;font-weight:800;margin:14px 0" id="porPessoa"></p><p class="muted">Para receber cada parte, use "Receber" e lance um pagamento de cada vez.</p><button class="btn ghost" data-fechar>Fechar</button>`,
     s => { draw(s); s.querySelector("#m").onclick = () => { n = Math.max(2, n - 1); draw(s); }; s.querySelector("#p").onclick = () => { n++; draw(s); }; });
 };
+const fecharComanda = c => {
+  c.status = "fechada"; c.fechadaEm = Date.now();
+  c.pagamento = [...new Set((c.pagamentos || []).map(p => p.forma))].join(" + ") || "Pix";
+  sel = null; save(); fecharModal(); rComandas(); toast(`Conta de ${c.cliente} fechada`);
+};
 const fecharConta = c => {
-  let pag = "Pix";
-  modal(`<h2>Fechar conta de ${esc(c.cliente)}</h2><p style="font-size:30px;font-weight:800;margin:4px 0">${brl(totalComanda(c))}</p><p class="muted">Como foi pago?</p>
-    <div class="pay" id="pay">${["Pix", "Dinheiro", "Débito", "Crédito"].map(p => `<button data-p="${p}" class="${p === pag ? "on" : ""}">${p}</button>`).join("")}</div>
-    <div class="row"><button class="btn" id="okFechar">Confirmar pagamento</button><button class="btn ghost" data-fechar>Voltar</button></div>`,
-    s => {
-      s.querySelector("#pay").onclick = e => { const b = e.target.closest("[data-p]"); if (!b) return; pag = b.dataset.p; s.querySelectorAll("#pay button").forEach(x => x.classList.toggle("on", x === b)); };
-      s.querySelector("#okFechar").onclick = () => { c.status = "fechada"; c.pagamento = pag; c.fechadaEm = Date.now(); save(); fecharModal(); rComandas(); toast(`Conta de ${c.cliente} fechada no ${pag}`); };
-    });
+  c.pagamentos ||= [];
+  let forma = "Pix";
+  const draw = () => {
+    const tot = totalComanda(c), pg = pagoComanda(c), falta = faltaComanda(c);
+    modal(`<h2>Receber de ${esc(c.cliente)}</h2>
+      <div class="line"><span>Total da conta</span><b>${brl(tot)}</b></div>
+      ${c.pagamentos.map((p, k) => `<div class="line"><span>${esc(p.forma)} <small class="muted">${hora(p.quando)}</small></span><span class="row"><b>${brl(p.valor)}</b><button class="x" data-rm="${k}" aria-label="Tirar este pagamento">×</button></span></div>`).join("")}
+      ${pg ? `<div class="line"><span>Já pago</span><b>${brl(pg)}</b></div>` : ""}
+      <div class="line total"><span>Falta receber</span><span>${brl(Math.max(0, falta))}</span></div>
+      ${falta > 0 ? `<p class="muted" style="margin:12px 0 6px">Lançar pagamento</p>
+      <div class="pay" id="pay">${FORMAS.map(p => `<button data-p="${p}" class="${p === forma ? "on" : ""}">${p}</button>`).join("")}</div>
+      <label class="valor">Valor (R$)<input id="valPag" type="number" min="0" step="0.01" inputmode="decimal" value="${falta.toFixed(2)}"></label>
+      <p id="troco" class="troco"></p>
+      <div class="row wrap"><button class="btn" id="lancar">Lançar pagamento</button><button class="btn ghost" data-fechar>Voltar</button></div>`
+      : `<div class="row wrap" style="margin-top:12px"><button class="btn" id="okFechar">Fechar comanda</button><button class="btn ghost" data-fechar>Voltar</button></div>`}`,
+      s => {
+        const val = () => num(s.querySelector("#valPag").value);
+        const troco = () => { const t = s.querySelector("#troco"); if (!t) return; const v = val(); t.textContent = forma === "Dinheiro" && v > falta ? `Troco: ${brl(v - falta)}` : v > falta ? "O valor é maior que o que falta." : v > 0 && v < falta ? `Depois deste, ainda faltam ${brl(falta - v)}` : ""; };
+        s.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { c.pagamentos.splice(+b.dataset.rm, 1); save(); draw(); });
+        const ok = s.querySelector("#okFechar"); if (ok) ok.onclick = () => fecharComanda(c);
+        if (falta <= 0) return;
+        s.querySelector("#pay").onclick = e => { const b = e.target.closest("[data-p]"); if (!b) return; forma = b.dataset.p; s.querySelectorAll("#pay button").forEach(x => x.classList.toggle("on", x === b)); troco(); };
+        s.querySelector("#valPag").oninput = troco; troco();
+        s.querySelector("#lancar").onclick = () => {
+          let v = val(); if (!(v > 0)) return toast("Digite o valor");
+          if (v > falta) { if (forma !== "Dinheiro") return toast("Valor maior que o que falta"); v = falta; }
+          c.pagamentos.push({ forma, valor: Math.round(v * 100) / 100, quando: Date.now() });
+          save(); rComandaAtual();
+          if (faltaComanda(c) <= 0) fecharComanda(c); else { toast(`${brl(v)} no ${forma}. Falta ${brl(faltaComanda(c))}`); draw(); }
+        };
+      });
+  };
+  draw();
 };
 
 // ---------- almoço do dia ----------
@@ -184,8 +235,8 @@ $("listaPedidos").addEventListener("click", e => { const b = e.target.closest("[
 // ---------- financeiro ----------
 let periodo = "hoje";
 const vendas = () => [
-  ...S.comandas.filter(c => c.status === "fechada").map(c => ({ quando: c.fechadaEm, canal: "Restaurante", cliente: c.cliente, total: totalComanda(c), custo: custoItens(c.itens), pag: c.pagamento, itens: c.itens })),
-  ...S.pedidos.filter(p => ["confirmado", "entregue"].includes(p.status)).map(p => ({ quando: p.criadoEm, canal: "Delivery", cliente: p.cliente, total: totalPedido(p), custo: custoItens(p.itens), pag: p.pagamento, itens: p.itens }))
+  ...S.comandas.filter(c => c.status === "fechada").map(c => ({ ref: "c:" + c.id, quando: c.fechadaEm, canal: "Restaurante", cliente: c.cliente, total: totalComanda(c), custo: custoItens(c.itens), pag: c.pagamento, pags: c.pagamentos?.length ? c.pagamentos : null, itens: c.itens })),
+  ...S.pedidos.filter(p => ["confirmado", "entregue"].includes(p.status)).map(p => ({ ref: "p:" + p.id, quando: p.criadoEm, canal: "Delivery", cliente: p.cliente, total: totalPedido(p), custo: custoItens(p.itens), pag: p.pagamento, itens: p.itens }))
 ].sort((a, b) => b.quando - a.quando);
 const inicio = () => { const d = new Date(); d.setHours(0, 0, 0, 0); if (periodo === "7") d.setDate(d.getDate() - 6); if (periodo === "30") d.setDate(d.getDate() - 29); if (periodo === "mes") d.setDate(1); return periodo === "tudo" ? 0 : d.getTime(); };
 const bars = (obj, alt) => { const arr = Object.entries(obj).sort((a, b) => b[1] - a[1]); const max = Math.max(1, ...arr.map(x => x[1])); return arr.length ? arr.map(([k, v]) => `<div class="bar${alt ? " alt" : ""}"><div><span>${esc(k)}</span><span>${alt ? v + " un" : brl(v)}</span></div><i><em style="width:${(v / max * 100).toFixed(1)}%"></em></i></div>`).join("") : `<p class="muted">Sem vendas no período.</p>`; };
@@ -196,14 +247,22 @@ const rFin = () => {
   $("kpis").innerHTML = [["main", "Faturamento", brl(fat)], ["", "Custo dos produtos", brl(cmv)], ["", "Despesas", brl(desp)], [lucro < 0 ? "lucro neg" : "lucro", "Lucro estimado", brl(lucro)], ["", "Vendas", vs.length], ["", "Ticket médio", brl(vs.length ? fat / vs.length : 0)]]
     .map(([c, l, v]) => `<div class="kpi ${c}"><span>${l}</span><b>${v}</b></div>`).join("");
   const pag = {}, canal = {}, top = {};
-  vs.forEach(v => { pag[v.pag] = (pag[v.pag] || 0) + v.total; canal[v.canal] = (canal[v.canal] || 0) + v.total; v.itens.forEach(i => top[i.nome] = (top[i.nome] || 0) + i.qtd); });
+  vs.forEach(v => { (v.pags || [{ forma: v.pag, valor: v.total }]).forEach(p => pag[p.forma] = (pag[p.forma] || 0) + p.valor); canal[v.canal] = (canal[v.canal] || 0) + v.total; v.itens.forEach(i => top[i.nome] = (top[i.nome] || 0) + i.qtd); });
   $("barPag").innerHTML = bars(pag); $("barCanal").innerHTML = bars(canal);
   $("barTop").innerHTML = bars(Object.fromEntries(Object.entries(top).sort((a, b) => b[1] - a[1]).slice(0, 6)), true);
   $("listaDesp").innerHTML = ds.length ? ds.sort((a, b) => b.data.localeCompare(a.data)).map(d => `<div class="line"><span>${d.data.slice(8)}/${d.data.slice(5, 7)} · ${esc(d.desc)} <small class="muted">${esc(d.cat)}</small></span><span class="row"><b>${brl(d.valor)}</b><button class="x" data-del="${d.id}" aria-label="Apagar despesa">×</button></span></div>`).join("") : `<p class="muted">Nenhuma despesa no período.</p>`;
-  $("listaVendas").innerHTML = vs.length ? vs.slice(0, 40).map(v => `<div class="line"><span>${dataBR(v.quando)} · ${esc(v.cliente)} <small class="muted">${v.canal} · ${esc(v.pag)}</small></span><b>${brl(v.total)}</b></div>`).join("") : `<p class="muted">Sem vendas no período.</p>`;
+  $("listaVendas").innerHTML = vs.length ? vs.slice(0, 40).map(v => `<div class="line"><span>${dataBR(v.quando)} · ${esc(v.cliente)} <small class="muted">${v.canal} · ${esc(v.pag)}</small></span><span class="row"><b>${brl(v.total)}</b><button class="x" data-delv="${v.ref}" aria-label="Excluir venda">×</button></span></div>`).join("") : `<p class="muted">Sem vendas no período.</p>`;
   if (!$("despData").value) $("despData").value = dia(Date.now());
   rRelatorios(vs);
 };
+
+$("listaVendas").addEventListener("click", e => {
+  const b = e.target.closest("[data-delv]"); if (!b) return;
+  const [t, id] = [b.dataset.delv.slice(0, 1), b.dataset.delv.slice(2)];
+  const x = t === "c" ? S.comandas.find(c => c.id === id) : S.pedidos.find(p => p.id === id); if (!x) return;
+  modal(`<h2>Excluir esta venda?</h2><p><b>${esc(x.cliente)}</b> · ${t === "c" ? "Comanda" : "Delivery"} · ${brl(t === "c" ? totalComanda(x) : totalPedido(x))}</p><p class="muted">Ela sai do financeiro e dos relatórios. Use para apagar testes ou lançamentos errados. Não dá para desfazer.</p><div class="row"><button class="btn danger" id="okDelV">Excluir venda</button><button class="btn ghost" data-fechar>Voltar</button></div>`,
+    s => s.querySelector("#okDelV").onclick = () => { if (t === "c") S.comandas = S.comandas.filter(c => c.id !== id); else S.pedidos = S.pedidos.filter(p => p.id !== id); save(); fecharModal(); rFin(); toast("Venda excluída"); });
+});
 
 // ---------- relatórios ----------
 const SEMANA = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
