@@ -1,0 +1,197 @@
+{
+// ---------- navegação ----------
+const views = ["comandas", "pedidos", "financeiro", "qrcode", "ajustes"];
+let sessao = null;
+const route = () => {
+  document.body.classList.toggle("fora", !sessao);
+  if (!sessao) { document.querySelectorAll(".view").forEach(s => s.classList.toggle("on", s.id === "v-login")); return; }
+  const v = views.includes(location.hash.slice(1)) ? location.hash.slice(1) : "comandas";
+  document.querySelectorAll(".view").forEach(s => s.classList.toggle("on", s.id === "v-" + v));
+  document.querySelectorAll("#tabs a").forEach(a => a.classList.toggle("on", a.dataset.v === v));
+  ({ comandas: rComandas, pedidos: rPedidos, financeiro: rFin, qrcode: rQr, ajustes: rAjustes })[v]();
+  badge();
+  scrollTo(0, 0);
+};
+addEventListener("hashchange", route);
+const badge = () => { const n = S.pedidos.filter(p => p.status === "novo").length; const b = $("badgePed"); b.hidden = !n; b.textContent = n; };
+
+// ---------- comandas ----------
+let sel = null, busca = "";
+const abertas = () => S.comandas.filter(c => c.status === "aberta").sort((a, b) => a.abertaEm - b.abertaEm);
+const rComandas = () => {
+  const ab = abertas();
+  if (!ab.some(c => c.id === sel)) sel = ab[0]?.id || null;
+  $("listaComandas").innerHTML = ab.length ? ab.map(c => `<button class="cmd${c.id === sel ? " on" : ""}" data-id="${c.id}"><span><b>${esc(c.cliente)}</b><small>Aberta às ${hora(c.abertaEm)} · ${c.itens.reduce((a, i) => a + i.qtd, 0)} itens</small></span><strong>${brl(totalComanda(c))}</strong></button>`).join("") : `<p class="empty">Nenhuma comanda aberta.</p>`;
+  rComandaAtual();
+};
+const rComandaAtual = () => {
+  const c = S.comandas.find(x => x.id === sel), el = $("comandaAtual");
+  if (!c) { el.innerHTML = `<p class="empty">Abra uma comanda com o nome do cliente para começar.</p>`; return; }
+  const q = busca.toLowerCase();
+  const menu = S.menu.filter(m => noSalao(m) && (!q || (m.nome + m.cat).toLowerCase().includes(q)));
+  el.innerHTML = `<div class="row between"><h2>${esc(c.cliente)}</h2><span class="muted">Aberta às ${hora(c.abertaEm)}</span></div>
+    ${c.itens.length ? c.itens.map((i, k) => `<div class="citem"><span><b>${esc(i.nome)}</b><small>${brl(i.preco)} cada</small></span>
+      <div class="qty"><button class="min" data-dec="${k}" aria-label="Tirar">−</button><span>${i.qtd}</span><button data-inc="${k}" aria-label="Mais um">+</button></div><b>${brl(i.preco * i.qtd)}</b></div>`).join("") : `<p class="empty">Comanda vazia. Toque nos itens abaixo para lançar.</p>`}
+    <div class="line"><span>Subtotal</span><span>${brl(somaItens(c.itens))}</span></div>
+    <div class="line"><label for="desc">Desconto (R$)</label><input id="desc" type="number" min="0" step="0.5" inputmode="decimal" value="${c.desconto || ""}" style="max-width:120px"></div>
+    <div class="line total"><span>Total</span><span id="totC">${brl(totalComanda(c))}</span></div>
+    <div class="row wrap" style="margin:10px 0 18px"><button class="btn" id="fechar"${c.itens.length ? "" : " disabled"}>Fechar conta</button><button class="btn ghost" id="dividir">Dividir</button><button class="btn ghost" id="cancelarCmd">Cancelar comanda</button></div>
+    <h3>Lançar itens</h3>
+    <input id="buscaItem" placeholder="Buscar no cardápio" value="${esc(busca)}" autocomplete="off" style="margin-bottom:10px">
+    <div class="picker">${menu.map(m => `<button data-add="${esc(m.id)}"><b>${esc(m.nome)}</b><small>${brl(m.preco)}</small></button>`).join("") || `<p class="muted">Nada encontrado.</p>`}</div>`;
+};
+$("formAbrir").addEventListener("submit", e => {
+  e.preventDefault(); const n = $("novoCliente").value.trim(); if (!n) return;
+  const rep = abertas().some(c => c.cliente.toLowerCase() === n.toLowerCase());
+  const c = { id: uid(), cliente: rep ? `${n} (2)` : n, abertaEm: Date.now(), itens: [], desconto: 0, status: "aberta" };
+  S.comandas.push(c); sel = c.id; save(); $("novoCliente").value = ""; busca = ""; rComandas();
+  if (rep) toast("Já havia comanda com esse nome, criei como (2)");
+});
+$("listaComandas").addEventListener("click", e => { const b = e.target.closest("[data-id]"); if (b) { sel = b.dataset.id; busca = ""; rComandas(); } });
+$("comandaAtual").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return; const c = S.comandas.find(x => x.id === sel); if (!c) return;
+  if (b.dataset.add) { const m = S.menu.find(x => x.id === b.dataset.add); const ex = c.itens.find(i => i.mid === m.id && i.preco === m.preco); ex ? ex.qtd++ : c.itens.push({ mid: m.id, nome: m.nome, preco: m.preco, custo: m.custo, qtd: 1 }); toast(`+1 ${m.nome}`); }
+  else if (b.dataset.inc) c.itens[b.dataset.inc].qtd++;
+  else if (b.dataset.dec) { const i = c.itens[b.dataset.dec]; if (--i.qtd <= 0) c.itens.splice(b.dataset.dec, 1); }
+  else if (b.id === "fechar") return fecharConta(c);
+  else if (b.id === "dividir") return dividir(c);
+  else if (b.id === "cancelarCmd") return modal(`<h2>Cancelar a comanda de ${esc(c.cliente)}?</h2><p class="muted">Ela some da lista e não entra no financeiro.</p><div class="row"><button class="btn danger" id="okCanc">Cancelar comanda</button><button class="btn ghost" data-fechar>Voltar</button></div>`,
+    s => s.querySelector("#okCanc").onclick = () => { c.status = "cancelada"; c.fechadaEm = Date.now(); save(); fecharModal(); rComandas(); });
+  else return;
+  save(); const y = $("comandaAtual").querySelector(".picker")?.scrollTop; rComandas(); const p = $("comandaAtual").querySelector(".picker"); if (p && y) p.scrollTop = y;
+});
+$("comandaAtual").addEventListener("input", e => {
+  const c = S.comandas.find(x => x.id === sel); if (!c) return;
+  if (e.target.id === "buscaItem") { busca = e.target.value; const pos = e.target.selectionStart; rComandaAtual(); const i = $("buscaItem"); i.focus(); i.setSelectionRange(pos, pos); }
+  if (e.target.id === "desc") { c.desconto = num(e.target.value); save(); $("totC").textContent = brl(totalComanda(c)); }
+});
+const dividir = c => {
+  let n = 2; const draw = s => { s.querySelector("#porPessoa").textContent = brl(totalComanda(c) / n); s.querySelector("#nPes").textContent = n; };
+  modal(`<h2>Dividir a conta</h2><p>Total ${brl(totalComanda(c))}</p><div class="row"><div class="qty"><button class="min" id="m">−</button><span id="nPes"></span><button id="p">+</button></div><span>pessoas</span></div><p style="font-size:28px;font-weight:800;margin:14px 0" id="porPessoa"></p><button class="btn ghost" data-fechar>Fechar</button>`,
+    s => { draw(s); s.querySelector("#m").onclick = () => { n = Math.max(2, n - 1); draw(s); }; s.querySelector("#p").onclick = () => { n++; draw(s); }; });
+};
+const fecharConta = c => {
+  let pag = "Pix";
+  modal(`<h2>Fechar conta de ${esc(c.cliente)}</h2><p style="font-size:30px;font-weight:800;margin:4px 0">${brl(totalComanda(c))}</p><p class="muted">Como foi pago?</p>
+    <div class="pay" id="pay">${["Pix", "Dinheiro", "Débito", "Crédito"].map(p => `<button data-p="${p}" class="${p === pag ? "on" : ""}">${p}</button>`).join("")}</div>
+    <div class="row"><button class="btn" id="okFechar">Confirmar pagamento</button><button class="btn ghost" data-fechar>Voltar</button></div>`,
+    s => {
+      s.querySelector("#pay").onclick = e => { const b = e.target.closest("[data-p]"); if (!b) return; pag = b.dataset.p; s.querySelectorAll("#pay button").forEach(x => x.classList.toggle("on", x === b)); };
+      s.querySelector("#okFechar").onclick = () => { c.status = "fechada"; c.pagamento = pag; c.fechadaEm = Date.now(); save(); fecharModal(); rComandas(); toast(`Conta de ${c.cliente} fechada no ${pag}`); };
+    });
+};
+
+// ---------- pedidos de delivery ----------
+const stNome = { novo: "Novo", confirmado: "Confirmado", entregue: "Entregue", cancelado: "Cancelado" };
+const rPedidos = () => {
+  $("listaPedidos").innerHTML = S.pedidos.length ? S.pedidos.map(p => `<div class="card ped ${p.status}">
+    <div class="row between"><h3>nº ${p.num} · ${esc(p.cliente)}</h3><span class="tag">${stNome[p.status]}</span></div>
+    <p class="muted">${dataBR(p.criadoEm)} · ${esc(p.telefone)} · ${esc(p.tipo)}${p.tipo === "Entrega" ? `<br>${esc(p.endereco)} - ${esc(p.bairro)}${p.ref ? ` (${esc(p.ref)})` : ""}` : ""}</p>
+    ${p.itens.map(i => `<div class="line"><span>${i.qtd}x ${esc(i.nome)}</span><span>${brl(i.preco * i.qtd)}</span></div>`).join("")}
+    ${p.tipo === "Entrega" ? `<div class="line"><span>Entrega</span><span>${brl(p.taxa)}</span></div>` : ""}
+    <div class="line total"><span>Total · ${esc(p.pagamento)}${p.troco ? ` (troco p/ ${brl(p.troco)})` : ""}</span><span>${brl(totalPedido(p))}</span></div>
+    ${p.obs ? `<p class="muted">Obs.: ${esc(p.obs)}</p>` : ""}
+    <div class="row wrap">${p.status === "novo" ? `<button class="btn" data-st="confirmado" data-id="${p.id}">Confirmar</button>` : ""}${p.status === "confirmado" ? `<button class="btn" data-st="entregue" data-id="${p.id}">Entregue</button>` : ""}${["novo", "confirmado"].includes(p.status) ? `<button class="btn ghost" data-st="cancelado" data-id="${p.id}">Cancelar</button>` : ""}</div>
+  </div>`).join("") : `<p class="empty">Nenhum pedido ainda. Os pedidos feitos no site aparecem aqui.</p>`;
+};
+$("listaPedidos").addEventListener("click", e => { const b = e.target.closest("[data-st]"); if (!b) return; const p = S.pedidos.find(x => x.id === b.dataset.id); p.status = b.dataset.st; save(); rPedidos(); badge(); });
+
+// ---------- financeiro ----------
+let periodo = "hoje";
+const vendas = () => [
+  ...S.comandas.filter(c => c.status === "fechada").map(c => ({ quando: c.fechadaEm, canal: "Salão", cliente: c.cliente, total: totalComanda(c), custo: custoItens(c.itens), pag: c.pagamento, itens: c.itens })),
+  ...S.pedidos.filter(p => ["confirmado", "entregue"].includes(p.status)).map(p => ({ quando: p.criadoEm, canal: "Delivery", cliente: p.cliente, total: totalPedido(p), custo: custoItens(p.itens), pag: p.pagamento, itens: p.itens }))
+].sort((a, b) => b.quando - a.quando);
+const inicio = () => { const d = new Date(); d.setHours(0, 0, 0, 0); if (periodo === "7") d.setDate(d.getDate() - 6); if (periodo === "mes") d.setDate(1); return periodo === "tudo" ? 0 : d.getTime(); };
+const bars = (obj, alt) => { const arr = Object.entries(obj).sort((a, b) => b[1] - a[1]); const max = Math.max(1, ...arr.map(x => x[1])); return arr.length ? arr.map(([k, v]) => `<div class="bar${alt ? " alt" : ""}"><div><span>${esc(k)}</span><span>${alt ? v + " un" : brl(v)}</span></div><i><em style="width:${(v / max * 100).toFixed(1)}%"></em></i></div>`).join("") : `<p class="muted">Sem vendas no período.</p>`; };
+const rFin = () => {
+  document.querySelectorAll("#periodo button").forEach(b => b.classList.toggle("on", b.dataset.p === periodo));
+  const t0 = inicio(), vs = vendas().filter(v => v.quando >= t0), ds = S.despesas.filter(d => !t0 || d.data >= dia(t0));
+  const fat = vs.reduce((a, v) => a + v.total, 0), cmv = vs.reduce((a, v) => a + v.custo, 0), desp = ds.reduce((a, d) => a + d.valor, 0), lucro = fat - cmv - desp;
+  $("kpis").innerHTML = [["main", "Faturamento", brl(fat)], ["", "Custo dos produtos", brl(cmv)], ["", "Despesas", brl(desp)], [lucro < 0 ? "lucro neg" : "lucro", "Lucro estimado", brl(lucro)], ["", "Vendas", vs.length], ["", "Ticket médio", brl(vs.length ? fat / vs.length : 0)]]
+    .map(([c, l, v]) => `<div class="kpi ${c}"><span>${l}</span><b>${v}</b></div>`).join("");
+  const pag = {}, canal = {}, top = {};
+  vs.forEach(v => { pag[v.pag] = (pag[v.pag] || 0) + v.total; canal[v.canal] = (canal[v.canal] || 0) + v.total; v.itens.forEach(i => top[i.nome] = (top[i.nome] || 0) + i.qtd); });
+  $("barPag").innerHTML = bars(pag); $("barCanal").innerHTML = bars(canal);
+  $("barTop").innerHTML = bars(Object.fromEntries(Object.entries(top).sort((a, b) => b[1] - a[1]).slice(0, 6)), true);
+  $("listaDesp").innerHTML = ds.length ? ds.sort((a, b) => b.data.localeCompare(a.data)).map(d => `<div class="line"><span>${d.data.slice(8)}/${d.data.slice(5, 7)} · ${esc(d.desc)} <small class="muted">${esc(d.cat)}</small></span><span class="row"><b>${brl(d.valor)}</b><button class="x" data-del="${d.id}" aria-label="Apagar despesa">×</button></span></div>`).join("") : `<p class="muted">Nenhuma despesa no período.</p>`;
+  $("listaVendas").innerHTML = vs.length ? vs.slice(0, 40).map(v => `<div class="line"><span>${dataBR(v.quando)} · ${esc(v.cliente)} <small class="muted">${v.canal} · ${esc(v.pag)}</small></span><b>${brl(v.total)}</b></div>`).join("") : `<p class="muted">Sem vendas no período.</p>`;
+  if (!$("despData").value) $("despData").value = dia(Date.now());
+};
+$("periodo").addEventListener("click", e => { const b = e.target.closest("[data-p]"); if (b) { periodo = b.dataset.p; rFin(); } });
+$("formDesp").addEventListener("submit", e => {
+  e.preventDefault();
+  S.despesas.push({ id: uid(), data: $("despData").value, desc: $("despDesc").value.trim(), cat: $("despCat").value, valor: num($("despValor").value) });
+  save(); $("despDesc").value = ""; $("despValor").value = ""; rFin(); toast("Despesa lançada");
+});
+$("listaDesp").addEventListener("click", e => { const b = e.target.closest("[data-del]"); if (!b) return; S.despesas = S.despesas.filter(d => d.id !== b.dataset.del); save(); rFin(); });
+
+// ---------- ajustes ----------
+const urlCardapio = () => (S.cfg.siteUrl || TNR_CONFIG.siteUrl || "").replace(/#.*$/, "") + "#cardapio";
+// QR Code desenhado no próprio app (biblioteca qrcode.js, sem internet extra)
+const qrSvg = txt => { const q = qrcode(0, "M"); q.addData(txt); q.make(); const n = q.getModuleCount(); let d = "";
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + 2} ${r + 2}h1v1h-1z`;
+  return `<svg viewBox="0 0 ${n + 4} ${n + 4}" role="img" aria-label="QR Code"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#1e4d2b"/></svg>`; };
+const rQr = () => { const u = urlCardapio(), d = u.replace(/#cardapio$/, "#delivery");
+  [["qrSalao", "urlSalao", u], ["qrDel", "urlDel", d]].forEach(([q, l, t]) => { $(l).textContent = t; try { $(q).innerHTML = qrSvg(t); } catch (e) { $(q).textContent = "Não consegui gerar o QR Code"; } }); };
+$("v-qrcode").addEventListener("click", async e => { const b = e.target.closest("[data-copy]"); if (!b) return; try { await navigator.clipboard.writeText($(b.dataset.copy).textContent); toast("Link copiado"); } catch (er) { toast("Não deu para copiar, segure o link para copiar"); } });
+const rAjustes = () => {
+  $("cfgWpp").value = S.cfg.whatsapp; $("cfgTaxa").value = S.cfg.taxaEntrega; $("cfgMin").value = S.cfg.pedidoMinimo; $("cfgHor").value = S.cfg.horario; $("cfgSite").value = S.cfg.siteUrl || "";
+  const catList = [...new Set([...TNR_CATEGORIAS, ...S.menu.map(m => m.cat)])];
+  document.querySelector("#tblMenu tbody").innerHTML = S.menu.map((m, k) => `<tr data-k="${k}">
+    <td><input type="checkbox" data-f="ativo" ${m.ativo ? "checked" : ""} aria-label="Ativo"></td>
+    <td><input data-f="nome" value="${esc(m.nome)}" aria-label="Nome"><input data-f="desc" value="${esc(m.desc)}" aria-label="Descrição" style="margin-top:4px;font-size:14px"></td>
+    <td><select data-f="cat" aria-label="Categoria">${catList.map(c => `<option${c === m.cat ? " selected" : ""}>${esc(c)}</option>`).join("")}</select></td>
+    <td><input type="checkbox" data-f="local" ${m.local !== false ? "checked" : ""} aria-label="No salão"></td>
+    <td><input type="checkbox" data-f="delivery" ${m.delivery !== false ? "checked" : ""} aria-label="No delivery"></td>
+    <td><input data-f="preco" type="number" step="0.1" min="0" value="${m.preco}" style="width:90px" aria-label="Preço no salão"></td>
+    <td><input data-f="precoDelivery" type="number" step="0.1" min="0" value="${m.precoDelivery || ""}" placeholder="igual" style="width:90px" aria-label="Preço no delivery"></td>
+    <td><input data-f="custo" type="number" step="0.1" min="0" value="${m.custo || 0}" style="width:96px" aria-label="Custo"></td>
+    <td class="n">${m.preco ? Math.round((1 - (m.custo || 0) / m.preco) * 100) : 0}%</td>
+    <td><button class="x" data-rm="${k}" aria-label="Remover item">×</button></td></tr>`).join("");
+};
+$("tblMenu").addEventListener("change", e => {
+  const tr = e.target.closest("tr"), f = e.target.dataset.f; if (!tr || !f) return; const m = S.menu[tr.dataset.k];
+  m[f] = ["ativo", "local", "delivery"].includes(f) ? e.target.checked : ["preco", "custo", "precoDelivery"].includes(f) ? num(e.target.value) : e.target.value;
+  save(); tr.querySelector(".n").textContent = (m.preco ? Math.round((1 - (m.custo || 0) / m.preco) * 100) : 0) + "%"; toast("Cardápio salvo");
+});
+$("tblMenu").addEventListener("click", e => { const b = e.target.closest("[data-rm]"); if (!b) return; const m = S.menu[b.dataset.rm];
+  modal(`<h2>Remover ${esc(m.nome)}?</h2><p class="muted">Para só esconder do cardápio, desmarque "Ativo".</p><div class="row"><button class="btn danger" id="okRm">Remover</button><button class="btn ghost" data-fechar>Voltar</button></div>`,
+    s => s.querySelector("#okRm").onclick = () => { S.menu.splice(b.dataset.rm, 1); save(); fecharModal(); rAjustes(); }); });
+$("addItem").addEventListener("click", () => { S.menu.push({ id: uid(), cat: TNR_CATEGORIAS[0], nome: "Novo item", desc: "", preco: 0, custo: 0, ativo: true, local: true, delivery: true }); save(); rAjustes(); const r = document.querySelector("#tblMenu tbody tr:last-child input[data-f=nome]"); r.focus(); r.select(); });
+$("formCfg").addEventListener("submit", e => { e.preventDefault(); Object.assign(S.cfg, { whatsapp: $("cfgWpp").value.replace(/\D/g, ""), taxaEntrega: num($("cfgTaxa").value), pedidoMinimo: num($("cfgMin").value), horario: $("cfgHor").value.trim(), siteUrl: $("cfgSite").value.trim() }); save(); rAjustes(); toast("Dados salvos"); });
+$("copiarBackup").addEventListener("click", async () => { const t = JSON.stringify(S); try { await navigator.clipboard.writeText(t); toast("Dados copiados"); } catch (e) { $("backupTxt").value = t; $("backupTxt").select(); toast("Selecionei o texto, copie manualmente"); } });
+
+// ---------- login e início ----------
+$("sair").addEventListener("click", async () => { await sb.auth.signOut(); location.reload(); });
+$("formLogin").addEventListener("submit", async e => {
+  e.preventDefault(); $("loginErro").textContent = "Entrando...";
+  const { data, error } = await sb.auth.signInWithPassword({ email: $("loginEmail").value.trim(), password: $("loginSenha").value });
+  if (error) { $("loginErro").textContent = "E-mail ou senha incorretos."; return; }
+  $("loginSenha").value = ""; iniciar(data.session);
+});
+let conhecidos = null;
+const bip = () => { try { const a = new AudioContext(), o = a.createOscillator(), g = a.createGain(); o.connect(g); g.connect(a.destination); o.frequency.value = 880; g.gain.value = .2; o.start(); o.stop(a.currentTime + .35); } catch (e) {} };
+const avisaNovos = () => {
+  const novos = S.pedidos.filter(p => p.status === "novo" && !conhecidos.has(p.id));
+  S.pedidos.forEach(p => conhecidos.add(p.id));
+  if (novos.length) { bip(); toast(`Novo pedido de delivery: ${novos[0].cliente}`); }
+};
+const iniciar = async s => {
+  sessao = s; $("quem").textContent = s.user.email;
+  $("loginErro").textContent = ""; toast("Carregando...");
+  try {
+    const chaves = await carregarCardapio();
+    if (!chaves.includes("menu") || !chaves.includes("cfg")) save(); // primeira vez: sobe o cardápio do arquivo para o banco
+    for (const t of TABELAS) await carregarTabela(t);
+  } catch (e) { console.error(e); toast("Não consegui falar com o banco. Confira a internet."); }
+  conhecidos = new Set(S.pedidos.map(p => p.id));
+  route();
+  aoVivo(["pedidos", "comandas", "despesas", "config"], ts => {
+    if (ts.includes("pedidos")) avisaNovos();
+    const ativo = document.activeElement;
+    if ($("modal").hidden && !(ativo && /INPUT|TEXTAREA|SELECT/.test(ativo.tagName))) { const y = scrollY; route(); scrollTo(0, y); } else badge();
+  });
+};
+sb.auth.getSession().then(({ data }) => data.session ? iniciar(data.session) : route());
+}

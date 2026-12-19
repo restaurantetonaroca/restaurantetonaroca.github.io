@@ -40,7 +40,7 @@ $("listaDelivery").addEventListener("click", e => {
   const y = scrollY; rDelivery(); scrollTo(0, y);
 });
 const msgWpp = (p) => {
-  const L = [`*Pedido Tô na Roça* nº ${p.num}`, ""];
+  const L = [`*Pedido Tô na Roça*${p.num ? ` nº ${p.num}` : ""}`, ""];
   p.itens.forEach(i => L.push(`${i.qtd}x ${i.nome} = ${brl(i.preco * i.qtd)}`));
   L.push("", `Subtotal: ${brl(somaItens(p.itens))}`);
   if (p.tipo === "Entrega") L.push(`Entrega: ${brl(p.taxa)}`);
@@ -50,7 +50,7 @@ const msgWpp = (p) => {
   if (p.obs) L.push(`Obs.: ${p.obs}`);
   return `https://wa.me/${String(S.cfg.whatsapp).replace(/\D/g, "")}?text=${encodeURIComponent(L.join("\n"))}`;
 };
-const montaPedido = () => ({ id: uid(), num: (S.seq || 1000) + 1, cliente: ck.nome.trim(), telefone: ck.telefone.trim(), tipo: ck.tipo, endereco: ck.endereco.trim(), bairro: ck.bairro.trim(), ref: ck.ref.trim(), pagamento: ck.pagamento, troco: num(ck.troco), obs: ck.obs.trim(), itens: cartItens(), taxa: num(S.cfg.taxaEntrega), criadoEm: Date.now(), status: "novo" });
+const montaPedido = () => ({ cliente: ck.nome.trim(), telefone: ck.telefone.trim(), tipo: ck.tipo, endereco: ck.endereco.trim(), bairro: ck.bairro.trim(), ref: ck.ref.trim(), pagamento: ck.pagamento, troco: num(ck.troco), obs: ck.obs.trim(), itens: cartItens(), taxa: num(S.cfg.taxaEntrega) });
 const faltando = p => {
   if (!p.itens.length) return "Escolha pelo menos um item.";
   if (somaItens(p.itens) < num(S.cfg.pedidoMinimo)) return `O pedido mínimo é ${brl(S.cfg.pedidoMinimo)}.`;
@@ -75,7 +75,7 @@ const rCarrinho = () => {
       ${ck.pagamento === "Dinheiro" ? `<input id="ckTroco" type="number" min="0" step="1" inputmode="decimal" placeholder="Troco para quanto? (opcional)" value="${esc(ck.troco)}">` : ""}
       <textarea id="ckObs" rows="2" placeholder="Observações (ex.: sem cebola)">${esc(ck.obs)}</textarea>
       <p class="muted" id="ckErro" role="alert"></p>
-      <a class="btn wpp block" id="ckEnviar" href="#" target="_blank" rel="noopener">Enviar pedido no WhatsApp</a>
+      <a class="btn wpp block" id="ckEnviar" href="#">Enviar pedido no WhatsApp</a>
       <p class="note">Abre o WhatsApp do restaurante com o pedido pronto. É só tocar em enviar.</p>
     </form>`;
   atualizaLink();
@@ -88,9 +88,17 @@ $("carrinho").addEventListener("click", e => {
   if (e.target.id !== "ckEnviar") return;
   const p = montaPedido(), f = faltando(p);
   if (f) { e.preventDefault(); $("ckErro").textContent = f; return; }
-  S.seq = p.num; S.pedidos.unshift(p); save();
-  setTimeout(() => { cart = {}; ck.obs = ""; rDelivery(); toast("Pedido enviado para o WhatsApp"); }, 300);
+  e.preventDefault();
+  if (enviando) return; enviando = true;
+  const a = $("ckEnviar"); a.textContent = "Enviando...";
+  // registra o pedido no banco (aparece na tela da equipe) e depois abre o WhatsApp com o número do pedido
+  sb.rpc("criar_pedido", { dados: p }).then(({ data, error }) => { if (error) console.error(error); else p.num = data; })
+    .catch(er => console.error(er))
+    .finally(() => { const url = msgWpp(p); cart = {}; ck.obs = ""; enviando = false; rDelivery(); toast("Abrindo o WhatsApp..."); location.href = url; });
 });
+let enviando = false;
 
+// carrega o cardápio do banco (se falhar, usa o cardápio do arquivo) e acompanha mudanças de preço ao vivo
 route();
+carregarCardapio().then(() => { route(); aoVivo(["config"], () => { const y = scrollY; route(); scrollTo(0, y); }); }).catch(e => console.error(e));
 }

@@ -11,44 +11,87 @@ const dataBR = d => { d = new Date(d); return `${pad(d.getDate())}/${pad(d.getMo
 const num = v => { const n = parseFloat(String(v).replace(",", ".")); return isNaN(n) ? 0 : n; };
 
 // ---------- dados (hoje no aparelho; depois sincroniza pelo banco online) ----------
-const KEY = "tnr.v1";
-let S;
-const seed = () => {
-  const menu = TNR_MENU.map(m => ({ ...m, ativo: true }));
-  const by = id => menu.find(m => m.id === id);
-  const it = (id, q) => { const m = by(id); return { mid: id, nome: m.nome, preco: m.preco, custo: m.custo, qtd: q }; };
-  const agora = Date.now(), H = 36e5;
-  const ex = (h, cliente, itens, pag) => ({ id: uid(), cliente, abertaEm: agora - h * H - H, fechadaEm: agora - h * H, itens, desconto: 0, pagamento: pag, status: "fechada", exemplo: true });
-  return {
-    cfg: { ...TNR_CONFIG },
-    menu,
-    comandas: [
-      ex(2, "Seu Zé", [it("passarinho", 1), it("cerveja", 3)], "Pix"),
-      ex(5, "Ana", [it("pf", 2), it("suco", 2)], "Débito"),
-      ex(26, "Carlos", [it("carnesol", 1), it("batata", 1), it("cerveja", 4)], "Crédito"),
-      ex(30, "Dona Lúcia", [it("tropeiro", 1), it("refri", 1)], "Dinheiro"),
-      ex(50, "Pedro", [it("torresmo", 1), it("cerveja", 2), it("caldo", 2)], "Pix"),
-      { id: uid(), cliente: "Maria (exemplo)", abertaEm: agora - 0.4 * H, itens: [it("linguica", 1), it("refri", 2)], desconto: 0, status: "aberta", exemplo: true }
-    ],
-    pedidos: [
-      { id: uid(), num: 1001, cliente: "João (exemplo)", telefone: "31 90000-0000", tipo: "Entrega", endereco: "Rua das Flores, 120", bairro: "Centro", ref: "", pagamento: "Pix", troco: 0, obs: "", itens: [it("costelinha", 1), it("refri", 2)], taxa: TNR_CONFIG.taxaEntrega, criadoEm: agora - 3 * H, status: "entregue", exemplo: true }
-    ],
-    despesas: [
-      { id: uid(), data: dia(agora - 24 * H), desc: "Verduras e legumes (exemplo)", cat: "Insumos", valor: 85, exemplo: true },
-      { id: uid(), data: dia(agora), desc: "Botijão de gás (exemplo)", cat: "Gás", valor: 120, exemplo: true }
-    ],
-    seq: 1001,
-    ver: 2
-  };
+// ---------- banco online (Supabase) ----------
+// A chave "publishable" é pública por natureza: quem protege os dados são as regras (RLS) do banco.
+const SB_URL = "https://tcpvaudzkjxkjxknfwlq.supabase.co";
+const SB_KEY = "sb_publishable_sQCX9i4WRPptxEl8CuJ0hA_VS3hvF1N";
+const sb = window.supabase.createClient(SB_URL, SB_KEY);
+
+let S = { cfg: { ...TNR_CONFIG }, menu: TNR_MENU.map(m => ({ ...m, ativo: true })), comandas: [], pedidos: [], despesas: [] };
+const TABELAS = ["comandas", "despesas", "pedidos"];
+const deLinha = {
+  comandas: r => ({ ...r.dados, id: r.id, status: r.status }),
+  despesas: r => ({ ...r.dados, id: r.id }),
+  pedidos: r => ({ ...r.dados, id: r.id, num: r.num, status: r.status, criadoEm: Date.parse(r.criado_em) })
 };
-const load = () => { try { const t = localStorage.getItem(KEY); if (t) return JSON.parse(t); } catch (e) {} return seed(); };
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
-S = load();
-// atualiza dados salvos de versões anteriores (cardápio único -> salão e delivery)
-if ((S.ver || 1) < 2) {
-  TNR_MENU.forEach(b => { const m = S.menu.find(x => x.id === b.id); if (!m) S.menu.push({ ...b, ativo: true }); else ["local", "delivery", "precoDelivery"].forEach(k => { if (m[k] === undefined && b[k] !== undefined) m[k] = b[k]; }); });
-  S.ver = 2; save();
-}
+const paraLinha = {
+  comandas: x => ({ id: x.id, status: x.status, dados: x }),
+  despesas: x => ({ id: x.id, dados: x }),
+  pedidos: x => { const { id, num, status, criadoEm, ...dados } = x; return { id, status, dados }; }
+};
+const salvo = {}; // o que o banco já tem, para só enviar o que mudou
+
+const carregarCardapio = async () => {
+  const { data, error } = await sb.from("config").select("chave,dados");
+  if (error) throw error;
+  data.forEach(r => {
+    if (r.chave === "menu") S.menu = r.dados;
+    if (r.chave === "cfg") S.cfg = { ...TNR_CONFIG, ...r.dados };
+    salvo["config:" + r.chave] = JSON.stringify(r.dados);
+  });
+  return data.map(r => r.chave);
+};
+const carregarTabela = async t => {
+  let q = sb.from(t).select("*");
+  if (t === "pedidos") q = q.order("criado_em", { ascending: false }).limit(500);
+  const { data, error } = await q;
+  if (error) throw error;
+  Object.keys(salvo).filter(k => k.startsWith(t + ":")).forEach(k => delete salvo[k]);
+  S[t] = data.map(deLinha[t]);
+  S[t].forEach(x => salvo[t + ":" + x.id] = JSON.stringify(paraLinha[t](x)));
+};
+
+// save(): envia ao banco só o que mudou desde a última leitura
+let tSave, salvando = null, pendente = false;
+const save = () => { pendente = true; clearTimeout(tSave); tSave = setTimeout(enviar, 250); };
+const enviar = async () => {
+  if (salvando) { await salvando; }
+  pendente = false;
+  salvando = (async () => {
+    try {
+      for (const t of TABELAS) {
+        const vistos = new Set();
+        for (const x of S[t]) {
+          const k = t + ":" + x.id, linha = paraLinha[t](x), j = JSON.stringify(linha); vistos.add(k);
+          if (salvo[k] === j) continue;
+          const r = t === "pedidos" ? await sb.from(t).update({ status: linha.status, dados: linha.dados }).eq("id", x.id) : await sb.from(t).upsert(linha);
+          if (r.error) throw r.error; salvo[k] = j;
+        }
+        for (const k of Object.keys(salvo).filter(k => k.startsWith(t + ":") && !vistos.has(k))) {
+          const r = await sb.from(t).delete().eq("id", k.slice(t.length + 1)); if (r.error) throw r.error; delete salvo[k];
+        }
+      }
+      for (const [chave, v] of [["menu", S.menu], ["cfg", S.cfg]]) {
+        const j = JSON.stringify(v); if (salvo["config:" + chave] === j) continue;
+        const r = await sb.from("config").upsert({ chave, dados: v, atualizado: new Date().toISOString() }); if (r.error) throw r.error; salvo["config:" + chave] = j;
+      }
+    } catch (e) { console.error(e); toast("Sem conexão. Vou tentar salvar de novo."); pendente = true; setTimeout(enviar, 5000); }
+  })();
+  await salvando; salvando = null;
+};
+
+// tempo real: quando outro aparelho muda algo, recarrega aquela parte
+const aoVivo = (tabelas, depois) => {
+  const fila = new Set(); let tm;
+  const rodar = async () => {
+    if (pendente || salvando) { tm = setTimeout(rodar, 800); return; }
+    const ts = [...fila]; fila.clear();
+    try { for (const t of ts) t === "config" ? await carregarCardapio() : await carregarTabela(t); depois(ts); } catch (e) { console.error(e); }
+  };
+  const ch = sb.channel("tnr-" + tabelas.join("-"));
+  tabelas.forEach(t => ch.on("postgres_changes", { event: "*", schema: "public", table: t }, () => { fila.add(t); clearTimeout(tm); tm = setTimeout(rodar, 400); }));
+  ch.subscribe();
+};
 
 const somaItens = its => its.reduce((a, i) => a + i.preco * i.qtd, 0);
 const custoItens = its => its.reduce((a, i) => a + (i.custo || 0) * i.qtd, 0);
