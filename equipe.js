@@ -166,10 +166,12 @@ $("copiarBackup").addEventListener("click", async () => { const t = JSON.stringi
 $("sair").addEventListener("click", async () => { await sb.auth.signOut(); location.reload(); });
 $("formLogin").addEventListener("submit", async e => {
   e.preventDefault(); $("loginErro").textContent = "Entrando...";
-  const { data, error } = await sb.auth.signInWithPassword({ email: $("loginEmail").value.trim(), password: $("loginSenha").value });
-  if (error) { $("loginErro").textContent = "E-mail ou senha incorretos."; return; }
+  const { data, error } = await sb.auth.signInWithPassword({ email: usuarioParaEmail($("loginEmail").value), password: $("loginSenha").value });
+  if (error) { $("loginErro").textContent = "Usuário ou senha incorretos."; return; }
   $("loginSenha").value = ""; iniciar(data.session);
 });
+// usuário simples (ex.: "maria") vira maria@tonaroca.app, que é como ele é criado no Supabase
+const usuarioParaEmail = u => { u = u.trim().toLowerCase(); return u.includes("@") ? u : u + "@tonaroca.app"; };
 let conhecidos = null;
 const bip = () => { try { const a = new AudioContext(), o = a.createOscillator(), g = a.createGain(); o.connect(g); g.connect(a.destination); o.frequency.value = 880; g.gain.value = .2; o.start(); o.stop(a.currentTime + .35); } catch (e) {} };
 const avisaNovos = () => {
@@ -178,7 +180,7 @@ const avisaNovos = () => {
   if (novos.length) { bip(); toast(`Novo pedido de delivery: ${novos[0].cliente}`); }
 };
 const iniciar = async s => {
-  sessao = s; $("quem").textContent = s.user.email;
+  sessao = s; $("quem").textContent = s.user.email.replace(/@tonaroca\.app$/, "");
   $("loginErro").textContent = ""; toast("Carregando...");
   try {
     const chaves = await carregarCardapio();
