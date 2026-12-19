@@ -19,6 +19,7 @@ const badge = () => { const n = S.pedidos.filter(p => p.status === "novo").lengt
 let sel = null, busca = "";
 const abertas = () => S.comandas.filter(c => c.status === "aberta").sort((a, b) => a.abertaEm - b.abertaEm);
 const rComandas = () => {
+  rConvites();
   const ab = abertas();
   if (!ab.some(c => c.id === sel)) sel = ab[0]?.id || null;
   $("listaComandas").innerHTML = ab.length ? ab.map(c => `<button class="cmd${c.id === sel ? " on" : ""}" data-id="${c.id}"><span><b>${esc(c.cliente)}</b><small>Aberta às ${hora(c.abertaEm)} · ${c.itens.reduce((a, i) => a + i.qtd, 0)} itens</small></span><strong>${brl(totalComanda(c))}</strong></button>`).join("") : `<p class="empty">Nenhuma comanda aberta.</p>`;
@@ -40,11 +41,20 @@ const rComandaAtual = () => {
     <input id="buscaItem" placeholder="Buscar no cardápio" value="${esc(busca)}" autocomplete="off" style="margin-bottom:10px">
     <div class="picker">${menu.map(m => `<button data-add="${esc(m.id)}"><b>${esc(m.nome)}</b><small>${brl(m.preco)}</small></button>`).join("") || `<p class="muted">Nada encontrado.</p>`}</div>`;
 };
+// convites de evento: itens marcados com convite: true e ligados no momento
+const convites = () => S.menu.filter(m => m.convite && noSalao(m));
+const rConvites = () => {
+  const cv = convites(), sel0 = $("convTipo").value; $("convRow").hidden = !cv.length;
+  $("convTipo").innerHTML = cv.map(m => `<option value="${esc(m.id)}">${esc(m.nome)} · ${brl(m.preco)}</option>`).join("") + `<option value="">Sem convite</option>`;
+  if (sel0 && [...$("convTipo").options].some(o => o.value === sel0)) $("convTipo").value = sel0;
+};
 $("formAbrir").addEventListener("submit", e => {
   e.preventDefault(); const n = $("novoCliente").value.trim(); if (!n) return;
   const rep = abertas().some(c => c.cliente.toLowerCase() === n.toLowerCase());
   const c = { id: uid(), cliente: rep ? `${n} (2)` : n, abertaEm: Date.now(), itens: [], desconto: 0, status: "aberta" };
-  S.comandas.push(c); sel = c.id; save(); $("novoCliente").value = ""; busca = ""; rComandas();
+  const cv = !$("convRow").hidden && S.menu.find(m => m.id === $("convTipo").value), q = Math.round(num($("convQtd").value));
+  if (cv && q > 0) c.itens.push({ mid: cv.id, nome: cv.nome, preco: cv.preco, custo: cv.custo || 0, qtd: q });
+  S.comandas.push(c); sel = c.id; save(); $("novoCliente").value = ""; $("convQtd").value = 1; busca = ""; rComandas();
   if (rep) toast("Já havia comanda com esse nome, criei como (2)");
 });
 $("listaComandas").addEventListener("click", e => { const b = e.target.closest("[data-id]"); if (b) { sel = b.dataset.id; busca = ""; rComandas(); } });
@@ -185,7 +195,14 @@ const qrSvg = txt => { const q = qrcode(0, "M"); q.addData(txt); q.make(); const
 const rQr = () => { const u = urlCardapio(), d = u.replace(/#cardapio$/, "#delivery");
   [["qrSalao", "urlSalao", u], ["qrDel", "urlDel", d]].forEach(([q, l, t]) => { $(l).textContent = t; try { $(q).innerHTML = qrSvg(t); } catch (e) { $(q).textContent = "Não consegui gerar o QR Code"; } }); };
 $("v-qrcode").addEventListener("click", async e => { const b = e.target.closest("[data-copy]"); if (!b) return; try { await navigator.clipboard.writeText($(b.dataset.copy).textContent); toast("Link copiado"); } catch (er) { toast("Não deu para copiar, segure o link para copiar"); } });
+const todasCats = () => [...new Set([...TNR_CATEGORIAS, ...S.menu.map(m => m.cat)])].filter(c => S.menu.some(m => m.cat === c));
+const rToggles = () => { $("catToggles").innerHTML = todasCats().map(c => `<button class="${catOn(c) ? "on" : ""}" data-cat="${esc(c)}" aria-pressed="${catOn(c)}">${esc(c)}</button>`).join(""); };
+$("catToggles").addEventListener("click", e => {
+  const b = e.target.closest("[data-cat]"); if (!b) return; const c = b.dataset.cat, off = new Set(S.cfg.catsOff || []);
+  off.has(c) ? off.delete(c) : off.add(c); S.cfg.catsOff = [...off]; save(); rToggles(); toast(`${c}: ${off.has(c) ? "desligado" : "ligado"}`);
+});
 const rAjustes = () => {
+  rToggles();
   $("cfgWpp").value = S.cfg.whatsapp; $("cfgTaxa").value = S.cfg.taxaEntrega; $("cfgMin").value = S.cfg.pedidoMinimo; $("cfgHor").value = S.cfg.horario; $("cfgSite").value = S.cfg.siteUrl || "";
   const catList = [...new Set([...TNR_CATEGORIAS, ...S.menu.map(m => m.cat)])];
   document.querySelector("#tblMenu tbody").innerHTML = S.menu.map((m, k) => `<tr data-k="${k}">

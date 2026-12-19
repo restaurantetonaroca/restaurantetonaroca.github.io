@@ -109,8 +109,10 @@ const custoItens = its => its.reduce((a, i) => a + (i.custo || 0) * i.qtd, 0);
 const totalComanda = c => Math.max(0, somaItens(c.itens) - (c.desconto || 0));
 const totalPedido = p => somaItens(p.itens) + (p.tipo === "Entrega" ? p.taxa || 0 : 0);
 // Cada item pode estar no cardápio do salão, no do delivery, ou nos dois. O delivery pode ter preço próprio.
-const noSalao = m => m.ativo && m.local !== false;
-const noDelivery = m => m.ativo && m.delivery !== false;
+// Cada categoria pode ser ligada/desligada de uma vez (ex.: sanduíches só à noite, festival só no dia do evento)
+const catOn = c => !(S.cfg.catsOff || []).includes(c);
+const noSalao = m => m.ativo && m.local !== false && catOn(m.cat);
+const noDelivery = m => m.ativo && m.delivery !== false && catOn(m.cat);
 const precoDel = m => num(m.precoDelivery) || m.preco;
 const cats = filtro => [...new Set([...TNR_CATEGORIAS, ...S.menu.map(m => m.cat)])].filter(c => S.menu.some(m => m.cat === c && filtro(m)));
 

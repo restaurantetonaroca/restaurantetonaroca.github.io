@@ -42,9 +42,9 @@
     <div class="split comandas">
       <div class="card">
         <h2>Comandas abertas</h2>
-        <form id="formAbrir" class="row">
-          <input id="novoCliente" placeholder="Nome do cliente" autocomplete="off" required>
-          <button class="btn">Abrir</button>
+        <form id="formAbrir">
+          <div class="row"><input id="novoCliente" placeholder="Nome do cliente" autocomplete="off" required><button class="btn">Abrir</button></div>
+          <div class="row conv" id="convRow" hidden><input id="convQtd" type="number" min="0" step="1" inputmode="numeric" value="1" aria-label="Quantidade de convites"><select id="convTipo" aria-label="Tipo de convite"></select></div>
         </form>
         <div id="listaComandas"></div>
       </div>
@@ -123,6 +123,11 @@
 
 <section id="v-ajustes" class="view">
     <h2 class="pagetitle">Ajustes</h2>
+    <div class="card">
+      <h3>Cardápios disponíveis agora</h3>
+      <p class="muted">Toque para ligar ou desligar uma parte inteira do cardápio. Desligada, ela some do site e da comanda na hora. Ex.: sanduíches só à noite, festival só no dia do evento.</p>
+      <div class="toggles" id="catToggles"></div>
+    </div>
     <div>
       <div class="card">
         <h3>Dados do restaurante</h3>
