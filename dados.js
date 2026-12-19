@@ -13,10 +13,10 @@ window.TNR_CONFIG = {
 
 // Versão do cardápio: aumente este número a cada mudança feita por aqui.
 // Quando o número daqui for maior que o do banco, o cardápio do banco é trocado por este (mantendo os custos já preenchidos no app).
-window.TNR_MENU_VERSAO = 6;
+window.TNR_MENU_VERSAO = 7;
 
 // Ordem das categorias no cardápio
-window.TNR_CATEGORIAS = ["Prato feito", "Porções", "Cervejas", "Refrigerantes", "Outras bebidas", "Sobremesas"];
+window.TNR_CATEGORIAS = ["Prato feito", "Hambúrgueres", "Combos", "Porções", "Cervejas", "Refrigerantes", "Outras bebidas", "Sobremesas"];
 
 // Cardápio REAL (montado aos poucos com o Túlio)
 window.TNR_MENU = [
@@ -37,5 +37,16 @@ window.TNR_MENU = [
   { id: "agua", cat: "Outras bebidas", nome: "Água", desc: "", preco: 3.00, delivery: true },
   { id: "sucocopo", cat: "Outras bebidas", nome: "Suco natural (copo)", desc: "Copo", preco: 8.00, delivery: false },
   { id: "sucojarra", cat: "Outras bebidas", nome: "Suco natural (jarra)", desc: "Jarra", preco: 20.00, delivery: false },
-  { id: "vinhotaca", cat: "Outras bebidas", nome: "Taça de vinho", desc: "Taça", preco: 10.00, delivery: false }
+  { id: "vinhotaca", cat: "Outras bebidas", nome: "Taça de vinho", desc: "Taça", preco: 10.00, delivery: false },
+  { id: "xburguer", cat: "Hambúrgueres", nome: "X Burguer", desc: "Pão, carne de hambúrguer, queijo, alface, tomate e maionese temperada", preco: 12.99, local: false },
+  { id: "xeggburguer", cat: "Hambúrgueres", nome: "X Egg Burguer", desc: "Pão, carne de hambúrguer, queijo, ovo, alface, tomate e maionese temperada", preco: 14.99, local: false },
+  { id: "xbacon", cat: "Hambúrgueres", nome: "X Bacon", desc: "Pão, carne de hambúrguer, bacon, presunto, queijo, alface, tomate e maionese temperada", preco: 16.99, local: false },
+  { id: "xfrango", cat: "Hambúrgueres", nome: "X Frango", desc: "Pão, hambúrguer de frango, queijo, presunto, alface, tomate e maionese temperada", preco: 19.99, local: false },
+  { id: "xeggbacon", cat: "Hambúrgueres", nome: "X Egg Bacon", desc: "Pão, carne de hambúrguer, bacon, presunto, queijo, ovo, alface, tomate e maionese temperada", preco: 19.99, local: false },
+  { id: "cheddarsupremo", cat: "Hambúrgueres", nome: "Cheddar Supremo", desc: "Pão, cheddar, carne de hambúrguer, bacon, presunto, queijo, ovo, alface e tomate", preco: 21.99, local: false },
+  { id: "xtudo", cat: "Hambúrgueres", nome: "X Tudo", desc: "Pão, cheddar, 2 carnes de hambúrguer, bacon, presunto, 2 queijos, ovo, alface e tomate", preco: 24.99, local: false },
+  { id: "xtonaroca", cat: "Hambúrgueres", nome: "X Tô na Roça", desc: "Pão, 1 hambúrguer de carne, 1 hambúrguer de frango, cebola caramelizada, cheddar, presunto, bacon, alface, tomate e maionese temperada", preco: 27.99, local: false },
+  { id: "combo1", cat: "Combos", nome: "Combo 1", desc: "2 X Burguer + batata com cheddar e bacon", preco: 45.99, local: false },
+  { id: "combo2", cat: "Combos", nome: "Combo 2", desc: "2 X Bacon + batata com cheddar e bacon", preco: 49.90, local: false },
+  { id: "combo3", cat: "Combos", nome: "Combo 3", desc: "2 X Tudo + batata com cheddar e bacon + anéis de cebola", preco: 64.99, local: false }
 ];
