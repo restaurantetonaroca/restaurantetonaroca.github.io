@@ -135,7 +135,7 @@ const cats = filtro => { const mm = menuAtual(); return ordemCats().filter(c => 
 // ---------- avisos e janelas ----------
 let tt;
 const toast = msg => { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 2400); };
-const modal = (html, bind) => { $("sheet").innerHTML = html; $("modal").hidden = false; bind && bind($("sheet")); };
+const modal = (html, bind) => { const sh = $("sheet"); sh.onclick = sh.oninput = null; sh.innerHTML = html; $("modal").hidden = false; bind && bind($("sheet")); };
 const fecharModal = () => $("modal").hidden = true;
 $("modal").addEventListener("click", e => { if (e.target.id === "modal" || e.target.dataset.fechar !== undefined) fecharModal(); });
 addEventListener("keydown", e => { if (e.key === "Escape") fecharModal(); });

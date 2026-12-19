@@ -132,10 +132,49 @@ const rPedidos = () => {
     ${p.tipo === "Entrega" ? `<div class="line"><span>Entrega</span><span>${p.taxa ? brl(p.taxa) : "a combinar"}</span></div>` : ""}
     <div class="line total"><span>Total · ${esc(p.pagamento)}${p.troco ? ` (troco p/ ${brl(p.troco)})` : ""}</span><span>${brl(totalPedido(p))}</span></div>
     ${p.obs ? `<p class="muted">Obs.: ${esc(p.obs)}</p>` : ""}
-    <div class="row wrap">${p.status === "novo" ? `<button class="btn" data-st="confirmado" data-id="${p.id}">Confirmar</button>` : ""}${p.status === "confirmado" ? `<button class="btn" data-st="entregue" data-id="${p.id}">Entregue</button>` : ""}${["novo", "confirmado"].includes(p.status) ? `<button class="btn ghost" data-st="cancelado" data-id="${p.id}">Cancelar</button>` : ""}<button class="btn ghost" data-apagar="${p.id}">Excluir</button></div>
+    <div class="row wrap">${p.status === "novo" ? `<button class="btn" data-st="confirmado" data-id="${p.id}">Confirmar</button>` : ""}${p.status === "confirmado" ? `<button class="btn" data-st="entregue" data-id="${p.id}">Entregue</button>` : ""}${["novo", "confirmado"].includes(p.status) ? `<button class="btn ghost" data-st="cancelado" data-id="${p.id}">Cancelar</button>` : ""}<button class="btn ghost" data-editar="${p.id}">Editar</button><button class="btn ghost" data-apagar="${p.id}">Excluir</button></div>
   </div>`).join("") : `<p class="empty">Nenhum pedido ainda. Os pedidos feitos no site aparecem aqui.</p>`;
 };
+// editar pedido: taxa de entrega, itens (mais, menos, tirar, incluir), pagamento e observação
+const editarPedido = p => {
+  const ed = JSON.parse(JSON.stringify(p)); let busca2 = "";
+  const draw = sh => {
+    const q = busca2.toLowerCase(), opts = menuAtual().filter(m => noDelivery(m) && (!q || (m.nome + m.cat).toLowerCase().includes(q)));
+    sh.innerHTML = `<h2>Editar pedido nº ${ed.num}</h2><p class="muted">${esc(ed.cliente)} · ${esc(ed.tipo)}</p>
+      ${ed.itens.map((i, k) => `<div class="citem"><span><b>${esc(i.nome)}</b><small>${brl(i.preco)} cada</small></span><div class="qty"><button class="min" data-dec="${k}" aria-label="Tirar">−</button><span>${i.qtd}</span><button data-inc="${k}" aria-label="Mais um">+</button></div><b>${brl(i.preco * i.qtd)}</b></div>`).join("") || `<p class="muted">Sem itens.</p>`}
+      <details style="margin:10px 0"><summary class="btn ghost">Incluir item</summary>
+        <input id="edBusca" placeholder="Buscar no cardápio" value="${esc(busca2)}" autocomplete="off" style="margin:8px 0">
+        <div class="picker" style="max-height:220px">${opts.map(m => `<button data-incl="${esc(m.id)}"><b>${esc(m.nome)}</b><small>${brl(precoDel(m))}</small></button>`).join("")}</div>
+      </details>
+      <div class="cfg">
+        ${ed.tipo === "Entrega" ? `<label>Taxa de entrega (R$)<input id="edTaxa" type="number" min="0" step="0.5" inputmode="decimal" value="${ed.taxa || ""}" placeholder="0,00"></label>` : ""}
+        <label>Pagamento<select id="edPag">${["Pix", "Dinheiro", "Cartão na entrega"].map(o => `<option${o === ed.pagamento ? " selected" : ""}>${o}</option>`).join("")}</select></label>
+        <label>Observação<input id="edObs" value="${esc(ed.obs || "")}"></label>
+      </div>
+      <div class="line total"><span>Total</span><span id="edTot">${brl(totalPedido(ed))}</span></div>
+      <div class="row"><button class="btn" id="edSalvar">Salvar alterações</button><button class="btn ghost" data-fechar>Cancelar</button></div>`;
+  };
+  modal("", sh => {
+    draw(sh);
+    sh.onclick = e => {
+      const b = e.target.closest("button"); if (!b) return;
+      if (b.dataset.inc) ed.itens[b.dataset.inc].qtd++;
+      else if (b.dataset.dec) { const i = ed.itens[b.dataset.dec]; if (--i.qtd <= 0) ed.itens.splice(b.dataset.dec, 1); }
+      else if (b.dataset.incl) { const m = menuAtual().find(x => x.id === b.dataset.incl), pr = precoDel(m), ex = ed.itens.find(i => i.mid === m.id && i.preco === pr); ex ? ex.qtd++ : ed.itens.push({ mid: m.id, nome: m.nome, preco: pr, custo: m.custo || 0, qtd: 1 }); toast(`+1 ${m.nome}`); }
+      else if (b.id === "edSalvar") { if (!ed.itens.length) { toast("O pedido precisa ter pelo menos um item"); return; } Object.assign(p, ed); save(); fecharModal(); rPedidos(); toast("Pedido atualizado"); return; }
+      else return;
+      const aberto = sh.querySelector("details")?.open, y = sh.scrollTop; draw(sh); if (aberto) sh.querySelector("details").open = true; sh.scrollTop = y;
+    };
+    sh.oninput = e => {
+      const t = e.target;
+      if (t.id === "edTaxa") ed.taxa = num(t.value); else if (t.id === "edPag") ed.pagamento = t.value; else if (t.id === "edObs") ed.obs = t.value;
+      else if (t.id === "edBusca") { busca2 = t.value; const pos = t.selectionStart, y = sh.scrollTop; draw(sh); sh.querySelector("details").open = true; const i = sh.querySelector("#edBusca"); i.focus(); i.setSelectionRange(pos, pos); sh.scrollTop = y; return; }
+      $("edTot").textContent = brl(totalPedido(ed));
+    };
+  });
+};
 $("listaPedidos").addEventListener("click", e => {
+  const ed = e.target.closest("[data-editar]"); if (ed) return editarPedido(S.pedidos.find(q => q.id === ed.dataset.editar));
   const x = e.target.closest("[data-apagar]"); if (!x) return; const p = S.pedidos.find(q => q.id === x.dataset.apagar);
   modal(`<h2>Excluir o pedido nº ${p.num} de ${esc(p.cliente)}?</h2><p class="muted">Ele some da lista e do financeiro. Não dá para desfazer. Use para pedidos de teste ou duplicados.</p><div class="row"><button class="btn danger" id="okApagar">Excluir</button><button class="btn ghost" data-fechar>Voltar</button></div>`,
     s => s.querySelector("#okApagar").onclick = () => { S.pedidos = S.pedidos.filter(q => q.id !== p.id); save(); fecharModal(); rPedidos(); badge(); toast("Pedido excluído"); });
