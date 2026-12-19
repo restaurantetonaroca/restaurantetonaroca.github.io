@@ -27,6 +27,10 @@ const rComandas = () => {
   if (sel && !ab.some(c => c.id === sel)) sel = null;
   $("cmdLista").hidden = !!sel; $("comandaAtual").hidden = !sel;
   if (sel) return rComandaAtual();
+  const h0 = new Date().setHours(0, 0, 0, 0), vh = vendas().filter(v => v.quando >= h0), soma = l => l.reduce((a, v) => a + v.total, 0);
+  const fat = soma(vh), rest = soma(vh.filter(v => v.canal === "Restaurante")), del = soma(vh.filter(v => v.canal === "Delivery")), aberto = ab.reduce((a, c) => a + totalComanda(c), 0);
+  $("resumoDia").innerHTML = [["main", "Faturamento de hoje", brl(fat), `${vh.length} ${vh.length === 1 ? "venda fechada" : "vendas fechadas"}`], ["", "Restaurante", brl(rest), "comandas fechadas"], ["", "Delivery", brl(del), "confirmados e entregues"], ["", "Em aberto agora", brl(aberto), `${ab.length} ${ab.length === 1 ? "comanda aberta" : "comandas abertas"}`]]
+    .map(([c, l, v, s]) => `<div class="kpi ${c}"><span>${l}</span><b>${v}</b><small>${s}</small></div>`).join("");
   $("listaComandas").innerHTML = ab.length ? ab.map(c => { const pg = pagoComanda(c);
     return `<button class="cmd" data-id="${c.id}"><span><b>${esc(c.cliente)}</b><small>Aberta às ${hora(c.abertaEm)} · ${qtdItens(c)} ${qtdItens(c) === 1 ? "item" : "itens"}</small>${pg ? `<small class="falta">Já pagou ${brl(pg)} · falta ${brl(faltaComanda(c))}</small>` : ""}</span><strong>${brl(totalComanda(c))}</strong></button>`; }).join("")
     : `<p class="empty">Nenhuma comanda aberta. Digite o nome do cliente acima para abrir.</p>`;

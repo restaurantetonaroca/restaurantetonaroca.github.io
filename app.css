@@ -172,3 +172,5 @@ body.cli{--bg:#fff;--card:#fff;--ink:#2f1d10;--muted:#7a6552;--line:#ecdcc2;--so
 .valor{display:block;font-weight:700;margin:10px 0 4px}.valor input{margin-top:4px;font-size:22px;font-weight:800}
 .troco{min-height:20px;font-weight:700;color:#6b3a1a;margin:4px 0 10px}
 @media(max-width:860px){.split.cmdview{grid-template-columns:minmax(0,1fr)}}
+.kpi small{display:block;font-size:12px;opacity:.8;font-weight:600}
+.resumotit{margin:28px 0 10px}
