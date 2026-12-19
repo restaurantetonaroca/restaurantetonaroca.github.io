@@ -104,7 +104,7 @@ $("listaPedidos").addEventListener("click", e => { const b = e.target.closest("[
 // ---------- financeiro ----------
 let periodo = "hoje";
 const vendas = () => [
-  ...S.comandas.filter(c => c.status === "fechada").map(c => ({ quando: c.fechadaEm, canal: "Salão", cliente: c.cliente, total: totalComanda(c), custo: custoItens(c.itens), pag: c.pagamento, itens: c.itens })),
+  ...S.comandas.filter(c => c.status === "fechada").map(c => ({ quando: c.fechadaEm, canal: "Restaurante", cliente: c.cliente, total: totalComanda(c), custo: custoItens(c.itens), pag: c.pagamento, itens: c.itens })),
   ...S.pedidos.filter(p => ["confirmado", "entregue"].includes(p.status)).map(p => ({ quando: p.criadoEm, canal: "Delivery", cliente: p.cliente, total: totalPedido(p), custo: custoItens(p.itens), pag: p.pagamento, itens: p.itens }))
 ].sort((a, b) => b.quando - a.quando);
 const inicio = () => { const d = new Date(); d.setHours(0, 0, 0, 0); if (periodo === "7") d.setDate(d.getDate() - 6); if (periodo === "30") d.setDate(d.getDate() - 29); if (periodo === "mes") d.setDate(1); return periodo === "tudo" ? 0 : d.getTime(); };
@@ -192,9 +192,9 @@ const rAjustes = () => {
     <td><input type="checkbox" data-f="ativo" ${m.ativo ? "checked" : ""} aria-label="Ativo"></td>
     <td><input data-f="nome" value="${esc(m.nome)}" aria-label="Nome"><input data-f="desc" value="${esc(m.desc)}" aria-label="Descrição" style="margin-top:4px;font-size:14px"></td>
     <td><select data-f="cat" aria-label="Categoria">${catList.map(c => `<option${c === m.cat ? " selected" : ""}>${esc(c)}</option>`).join("")}</select></td>
-    <td><input type="checkbox" data-f="local" ${m.local !== false ? "checked" : ""} aria-label="No salão"></td>
+    <td><input type="checkbox" data-f="local" ${m.local !== false ? "checked" : ""} aria-label="No restaurante"></td>
     <td><input type="checkbox" data-f="delivery" ${m.delivery !== false ? "checked" : ""} aria-label="No delivery"></td>
-    <td><input data-f="preco" type="number" step="0.1" min="0" value="${m.preco}" style="width:90px" aria-label="Preço no salão"></td>
+    <td><input data-f="preco" type="number" step="0.1" min="0" value="${m.preco}" style="width:90px" aria-label="Preço no restaurante"></td>
     <td><input data-f="precoDelivery" type="number" step="0.1" min="0" value="${m.precoDelivery || ""}" placeholder="igual" style="width:90px" aria-label="Preço no delivery"></td>
     <td><input data-f="custo" type="number" step="0.1" min="0" value="${m.custo || 0}" style="width:96px" aria-label="Custo"></td>
     <td class="n">${m.preco ? Math.round((1 - (m.custo || 0) / m.preco) * 100) : 0}%</td>
@@ -234,7 +234,7 @@ const iniciar = async s => {
   $("loginErro").textContent = ""; toast("Carregando...");
   try {
     const chaves = await carregarCardapio();
-    if (!chaves.includes("menu") || !chaves.includes("cfg")) save(); // primeira vez: sobe o cardápio do arquivo para o banco
+    if (menuDoArquivo || !chaves.includes("menu") || !chaves.includes("cfg")) save(); // primeira vez: sobe o cardápio do arquivo para o banco
     for (const t of TABELAS) await carregarTabela(t);
   } catch (e) { console.error(e); toast("Não consegui falar com o banco. Confira a internet."); }
   conhecidos = new Set(S.pedidos.map(p => p.id));

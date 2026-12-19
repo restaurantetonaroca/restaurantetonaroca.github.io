@@ -17,7 +17,7 @@ const SB_URL = "https://tcpvaudzkjxkjxknfwlq.supabase.co";
 const SB_KEY = "sb_publishable_sQCX9i4WRPptxEl8CuJ0hA_VS3hvF1N";
 const sb = window.supabase.createClient(SB_URL, SB_KEY);
 
-let S = { cfg: { ...TNR_CONFIG }, menu: TNR_MENU.map(m => ({ ...m, ativo: true })), comandas: [], pedidos: [], despesas: [] };
+let S = { cfg: { ...TNR_CONFIG }, menu: TNR_MENU.map(m => ({ ativo: true, custo: 0, ...m })), comandas: [], pedidos: [], despesas: [] };
 const TABELAS = ["comandas", "despesas", "pedidos"];
 const deLinha = {
   comandas: r => ({ ...r.dados, id: r.id, status: r.status }),
@@ -39,7 +39,18 @@ const carregarCardapio = async () => {
     if (r.chave === "cfg") S.cfg = { ...TNR_CONFIG, ...r.dados };
     salvo["config:" + r.chave] = JSON.stringify(r.dados);
   });
+  menuDoArquivo = aplicarVersaoArquivo();
   return data.map(r => r.chave);
+};
+// Quando o cardápio do arquivo dados.js é mais novo que o do banco, ele substitui o do banco
+// (os custos já preenchidos no app são mantidos). O app da equipe então grava a versão nova no banco.
+let menuDoArquivo = false;
+const aplicarVersaoArquivo = () => {
+  if ((S.cfg.menuVersao || 0) >= (window.TNR_MENU_VERSAO || 0)) return false;
+  const antigo = Object.fromEntries(S.menu.map(m => [m.id, m]));
+  S.menu = TNR_MENU.map(m => ({ ativo: true, ...m, custo: m.custo ?? antigo[m.id]?.custo ?? 0 }));
+  S.cfg.menuVersao = TNR_MENU_VERSAO;
+  return true;
 };
 const carregarTabela = async t => {
   let q = sb.from(t).select("*");
