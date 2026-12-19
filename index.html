@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tô na Roça: cardápio e delivery</title>
+<meta name="claude:search" content="Cardápio digital do restaurante, aberto pelo QR Code da mesa, e página de delivery onde o cliente monta o pedido e envia pronto pelo WhatsApp. Visual rústico verde e madeira, como um cardápio online de restaurante caseiro.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <img src="logo.jpg" alt="Logo Tô na Roça">
+    <div><b>Tô na Roça</b><small>Comida caseira e petisqueria</small></div>
+  </div>
+  <nav class="tabs" id="tabs">
+    <a href="#cardapio" data-v="cardapio">Cardápio</a>
+    <a href="#delivery" data-v="delivery">Delivery</a>
+  </nav>
+</header>
+
+<main id="app">
+<section id="v-cardapio" class="view">
+    <div class="hero">
+      <div>
+        <h1>Cardápio do salão</h1>
+        <p id="horario"></p>
+        <a class="btn yellow" href="#delivery">Pedir delivery</a>
+      </div>
+      <img class="herologo" src="logo.jpg" alt="">
+    </div>
+    <div class="chips" id="chipsCardapio"></div>
+    <div id="listaCardapio" class="menu"></div>
+    <p class="note">Cardápio de exemplo, será trocado pelo cardápio real.</p>
+  </section>
+
+<section id="v-delivery" class="view">
+    <div class="hero slim"><div><h1>Delivery</h1><p>Monte seu pedido e confirme pelo WhatsApp.</p></div></div>
+    <div class="split">
+      <div>
+        <div class="chips" id="chipsDelivery"></div>
+        <div id="listaDelivery" class="menu"></div>
+      </div>
+      <aside class="card cart" id="carrinho"></aside>
+    </div>
+  </section>
+</main>
+
+<div class="modal" id="modal" hidden><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast" hidden></div>
+<script src="dados.js"></script>
+<script src="comum.js"></script>
+<script src="cliente.js"></script>
+</body>
+</html>
