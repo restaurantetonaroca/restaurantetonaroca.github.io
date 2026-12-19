@@ -9,6 +9,18 @@ window.TNR_CONFIG = {
   pedidoMinimo: 25,
   horario: "Ter a dom, das 11h às 22h",
   siteUrl: "https://restaurantetonaroca.github.io/",
+  almoco: { // almoço do dia de exemplo (sábado 19/12); a equipe troca na aba Almoço
+    titulo: "Almoço de sábado",
+    obs: "Bife de boi: + R$ 3,00",
+    delivery: true,
+    foto: "almoco-hoje.jpg",
+    opcoes: [
+      { nome: "Parmegiana de frango", desc: "Parmegiana de frango, macarrão, arroz, feijão e salada" },
+      { nome: "Bife de boi ou porco", desc: "Bife de boi ou porco, batata frita, arroz, feijão e salada" }
+    ],
+    tamanhos: [{ nome: "500g", preco: 20, custo: 0 }, { nome: "750g", preco: 25, custo: 0 }],
+    adicionais: [{ nome: "Bife de boi (adicional)", preco: 3 }]
+  },
   catsOff: ["Hambúrgueres", "Combos"] // começa assim só até alguém mexer em Ajustes > Cardápios disponíveis agora
 };
 

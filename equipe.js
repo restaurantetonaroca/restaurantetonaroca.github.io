@@ -1,6 +1,6 @@
 {
 // ---------- navegação ----------
-const views = ["comandas", "pedidos", "financeiro", "qrcode", "ajustes"];
+const views = ["comandas", "almoco", "pedidos", "financeiro", "qrcode", "ajustes"];
 let sessao = null;
 const route = () => {
   document.body.classList.toggle("fora", !sessao);
@@ -8,7 +8,7 @@ const route = () => {
   const v = views.includes(location.hash.slice(1)) ? location.hash.slice(1) : "comandas";
   document.querySelectorAll(".view").forEach(s => s.classList.toggle("on", s.id === "v-" + v));
   document.querySelectorAll("#tabs a").forEach(a => a.classList.toggle("on", a.dataset.v === v));
-  ({ comandas: rComandas, pedidos: rPedidos, financeiro: rFin, qrcode: rQr, ajustes: rAjustes })[v]();
+  ({ comandas: rComandas, almoco: rAlmoco, pedidos: rPedidos, financeiro: rFin, qrcode: rQr, ajustes: rAjustes })[v]();
   badge();
   scrollTo(0, 0);
 };
@@ -19,7 +19,6 @@ const badge = () => { const n = S.pedidos.filter(p => p.status === "novo").lengt
 let sel = null, busca = "";
 const abertas = () => S.comandas.filter(c => c.status === "aberta").sort((a, b) => a.abertaEm - b.abertaEm);
 const rComandas = () => {
-  rConvites();
   const ab = abertas();
   if (!ab.some(c => c.id === sel)) sel = ab[0]?.id || null;
   $("listaComandas").innerHTML = ab.length ? ab.map(c => `<button class="cmd${c.id === sel ? " on" : ""}" data-id="${c.id}"><span><b>${esc(c.cliente)}</b><small>Aberta às ${hora(c.abertaEm)} · ${c.itens.reduce((a, i) => a + i.qtd, 0)} itens</small></span><strong>${brl(totalComanda(c))}</strong></button>`).join("") : `<p class="empty">Nenhuma comanda aberta.</p>`;
@@ -29,7 +28,7 @@ const rComandaAtual = () => {
   const c = S.comandas.find(x => x.id === sel), el = $("comandaAtual");
   if (!c) { el.innerHTML = `<p class="empty">Abra uma comanda com o nome do cliente para começar.</p>`; return; }
   const q = busca.toLowerCase();
-  const menu = S.menu.filter(m => noSalao(m) && (!q || (m.nome + m.cat).toLowerCase().includes(q)));
+  const menu = menuAtual().filter(m => noSalao(m) && (!q || (m.nome + m.cat + (m.desc || "")).toLowerCase().includes(q))).sort((a, b) => (b.convite ? 1 : 0) - (a.convite ? 1 : 0));
   el.innerHTML = `<div class="row between"><h2>${esc(c.cliente)}</h2><span class="muted">Aberta às ${hora(c.abertaEm)}</span></div>
     ${c.itens.length ? c.itens.map((i, k) => `<div class="citem"><span><b>${esc(i.nome)}</b><small>${brl(i.preco)} cada</small></span>
       <div class="qty"><button class="min" data-dec="${k}" aria-label="Tirar">−</button><span>${i.qtd}</span><button data-inc="${k}" aria-label="Mais um">+</button></div><b>${brl(i.preco * i.qtd)}</b></div>`).join("") : `<p class="empty">Comanda vazia. Toque nos itens abaixo para lançar.</p>`}
@@ -39,28 +38,19 @@ const rComandaAtual = () => {
     <div class="row wrap" style="margin:10px 0 18px"><button class="btn" id="fechar"${c.itens.length ? "" : " disabled"}>Fechar conta</button><button class="btn ghost" id="dividir">Dividir</button><button class="btn ghost" id="cancelarCmd">Cancelar comanda</button></div>
     <h3>Lançar itens</h3>
     <input id="buscaItem" placeholder="Buscar no cardápio" value="${esc(busca)}" autocomplete="off" style="margin-bottom:10px">
-    <div class="picker">${menu.map(m => `<button data-add="${esc(m.id)}"><b>${esc(m.nome)}</b><small>${brl(m.preco)}</small></button>`).join("") || `<p class="muted">Nada encontrado.</p>`}</div>`;
-};
-// convites de evento: itens marcados com convite: true e ligados no momento
-const convites = () => S.menu.filter(m => m.convite && noSalao(m));
-const rConvites = () => {
-  const cv = convites(), sel0 = $("convTipo").value; $("convRow").hidden = !cv.length;
-  $("convTipo").innerHTML = cv.map(m => `<option value="${esc(m.id)}">${esc(m.nome)} · ${brl(m.preco)}</option>`).join("") + `<option value="">Sem convite</option>`;
-  if (sel0 && [...$("convTipo").options].some(o => o.value === sel0)) $("convTipo").value = sel0;
+    <div class="picker">${menu.map(m => `<button data-add="${esc(m.id)}" class="${m.convite ? "conv" : m.almoco ? "alm" : ""}"><b>${esc(m.nome)}</b><small>${brl(m.preco)}</small></button>`).join("") || `<p class="muted">Nada encontrado.</p>`}</div>`;
 };
 $("formAbrir").addEventListener("submit", e => {
   e.preventDefault(); const n = $("novoCliente").value.trim(); if (!n) return;
   const rep = abertas().some(c => c.cliente.toLowerCase() === n.toLowerCase());
   const c = { id: uid(), cliente: rep ? `${n} (2)` : n, abertaEm: Date.now(), itens: [], desconto: 0, status: "aberta" };
-  const cv = !$("convRow").hidden && S.menu.find(m => m.id === $("convTipo").value), q = Math.round(num($("convQtd").value));
-  if (cv && q > 0) c.itens.push({ mid: cv.id, nome: cv.nome, preco: cv.preco, custo: cv.custo || 0, qtd: q });
-  S.comandas.push(c); sel = c.id; save(); $("novoCliente").value = ""; $("convQtd").value = 1; busca = ""; rComandas();
+  S.comandas.push(c); sel = c.id; save(); $("novoCliente").value = ""; busca = ""; rComandas();
   if (rep) toast("Já havia comanda com esse nome, criei como (2)");
 });
 $("listaComandas").addEventListener("click", e => { const b = e.target.closest("[data-id]"); if (b) { sel = b.dataset.id; busca = ""; rComandas(); } });
 $("comandaAtual").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return; const c = S.comandas.find(x => x.id === sel); if (!c) return;
-  if (b.dataset.add) { const m = S.menu.find(x => x.id === b.dataset.add); const ex = c.itens.find(i => i.mid === m.id && i.preco === m.preco); ex ? ex.qtd++ : c.itens.push({ mid: m.id, nome: m.nome, preco: m.preco, custo: m.custo, qtd: 1 }); toast(`+1 ${m.nome}`); }
+  if (b.dataset.add) { const m = menuAtual().find(x => x.id === b.dataset.add); const ex = c.itens.find(i => i.mid === m.id && i.preco === m.preco); ex ? ex.qtd++ : c.itens.push({ mid: m.id, nome: m.nome, preco: m.preco, custo: m.custo, qtd: 1 }); toast(`+1 ${m.nome}`); }
   else if (b.dataset.inc) c.itens[b.dataset.inc].qtd++;
   else if (b.dataset.dec) { const i = c.itens[b.dataset.dec]; if (--i.qtd <= 0) c.itens.splice(b.dataset.dec, 1); }
   else if (b.id === "fechar") return fecharConta(c);
@@ -90,6 +80,47 @@ const fecharConta = c => {
       s.querySelector("#okFechar").onclick = () => { c.status = "fechada"; c.pagamento = pag; c.fechadaEm = Date.now(); save(); fecharModal(); rComandas(); toast(`Conta de ${c.cliente} fechada no ${pag}`); };
     });
 };
+
+// ---------- almoço do dia ----------
+const ALM_LISTAS = {
+  opcoes: { campos: [["nome", "Nome curto (ex.: Parmegiana)"], ["desc", "O que vem no prato"]], novo: () => ({ nome: "", desc: "" }) },
+  tamanhos: { campos: [["nome", "Tamanho (ex.: 500g)"], ["preco", "Preço", "n"], ["custo", "Custo", "n"]], novo: () => ({ nome: "", preco: 0, custo: 0 }) },
+  adicionais: { campos: [["nome", "Nome (ex.: Bife de boi)"], ["preco", "Preço", "n"]], novo: () => ({ nome: "", preco: 0 }) }
+};
+const alm = () => (S.cfg.almoco ||= { titulo: "", obs: "", delivery: true, opcoes: [], tamanhos: [], adicionais: [], foto: "" });
+const rAlmoco = () => {
+  const a = alm(), on = catOn(CAT_ALMOCO);
+  $("almOnOff").textContent = on ? "Desligar almoço" : "Ligar almoço"; $("almOnOff").className = on ? "btn ghost" : "btn";
+  $("almTitulo").value = a.titulo || ""; $("almObs").value = a.obs || ""; $("almDel").checked = a.delivery !== false;
+  for (const [k, def] of Object.entries(ALM_LISTAS)) {
+    const el = $("alm" + k[0].toUpperCase() + k.slice(1));
+    el.innerHTML = ((a[k] || []).length ? `<div class="almrow almhead">${def.campos.map(([f, ph]) => `<span>${ph.replace(/ \(.*\)/, "")}</span>`).join("")}<span></span></div>` : "") + (a[k] || []).map((x, i) => `<div class="almrow" data-lista="${k}" data-i="${i}">${def.campos.map(([f, ph, t]) => `<input data-f="${f}" ${t ? 'type="number" step="0.5" min="0" inputmode="decimal"' : ""} placeholder="${ph}" aria-label="${ph}" value="${esc(x[f] ?? "")}">`).join("")}<button class="x" data-rm-lista aria-label="Remover">×</button></div>`).join("") || `<p class="muted">Nada ainda.</p>`;
+  }
+  $("almFotoBox").innerHTML = a.foto ? `<img class="almfoto" src="${esc(a.foto)}" alt="Foto do almoço">` : `<p class="empty">Sem foto.</p>`;
+};
+$("v-almoco").addEventListener("input", e => {
+  const a = alm(), t = e.target, row = t.closest(".almrow");
+  if (row) { const x = a[row.dataset.lista][row.dataset.i]; x[t.dataset.f] = t.type === "number" ? num(t.value) : t.value; }
+  else if (t.id === "almTitulo") a.titulo = t.value; else if (t.id === "almObs") a.obs = t.value; else if (t.id === "almDel") a.delivery = t.checked; else return;
+  save();
+});
+$("v-almoco").addEventListener("click", e => {
+  const a = alm(), b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.addLista) { (a[b.dataset.addLista] ||= []).push(ALM_LISTAS[b.dataset.addLista].novo()); save(); rAlmoco(); }
+  else if (b.dataset.rmLista !== undefined) { const r = b.closest(".almrow"); a[r.dataset.lista].splice(r.dataset.i, 1); save(); rAlmoco(); }
+  else if (b.id === "almSemFoto") { a.foto = ""; save(); rAlmoco(); }
+  else if (b.id === "almOnOff") { const off = new Set(S.cfg.catsOff || []); off.has(CAT_ALMOCO) ? off.delete(CAT_ALMOCO) : off.add(CAT_ALMOCO); S.cfg.catsOff = [...off]; save(); rAlmoco(); toast(catOn(CAT_ALMOCO) ? "Almoço ligado no site" : "Almoço desligado"); }
+});
+// foto: reduz para no máximo 900px e salva como JPEG leve
+$("almFoto").addEventListener("change", async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const img = await createImageBitmap(f), k = Math.min(1, 900 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    alm().foto = c.toDataURL("image/jpeg", .72); save(); rAlmoco(); toast("Foto salva");
+  } catch (er) { toast("Não consegui abrir essa foto"); }
+  e.target.value = "";
+});
 
 // ---------- pedidos de delivery ----------
 const stNome = { novo: "Novo", confirmado: "Confirmado", entregue: "Entregue", cancelado: "Cancelado" };
@@ -195,7 +226,7 @@ const qrSvg = txt => { const q = qrcode(0, "M"); q.addData(txt); q.make(); const
 const rQr = () => { const u = urlCardapio(), d = u.replace(/#cardapio$/, "#delivery");
   [["qrSalao", "urlSalao", u], ["qrDel", "urlDel", d]].forEach(([q, l, t]) => { $(l).textContent = t; try { $(q).innerHTML = qrSvg(t); } catch (e) { $(q).textContent = "Não consegui gerar o QR Code"; } }); };
 $("v-qrcode").addEventListener("click", async e => { const b = e.target.closest("[data-copy]"); if (!b) return; try { await navigator.clipboard.writeText($(b.dataset.copy).textContent); toast("Link copiado"); } catch (er) { toast("Não deu para copiar, segure o link para copiar"); } });
-const todasCats = () => [...new Set([...TNR_CATEGORIAS, ...S.menu.map(m => m.cat)])].filter(c => S.menu.some(m => m.cat === c));
+const todasCats = () => { const mm = menuAtual(); return ordemCats().filter(c => c === CAT_ALMOCO || mm.some(m => m.cat === c)); };
 const rToggles = () => { $("catToggles").innerHTML = todasCats().map(c => `<button class="${catOn(c) ? "on" : ""}" data-cat="${esc(c)}" aria-pressed="${catOn(c)}">${esc(c)}</button>`).join(""); };
 $("catToggles").addEventListener("click", e => {
   const b = e.target.closest("[data-cat]"); if (!b) return; const c = b.dataset.cat, off = new Set(S.cfg.catsOff || []);

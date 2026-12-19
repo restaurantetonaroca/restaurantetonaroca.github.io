@@ -15,21 +15,30 @@ const chips = (el, alvo, filtro) => {
   el.innerHTML = cats(filtro).map(c => `<button data-c="${esc(c)}">${esc(c)}</button>`).join("");
   el.onclick = e => { const c = e.target.dataset.c; if (!c) return; const h = document.querySelector(`#${alvo} h3[data-c="${CSS.escape(c)}"]`); h && h.scrollIntoView({ behavior: "smooth", block: "start" }); };
 };
+// cartão do almoço do dia (foto, título, opções e preços por tamanho)
+const cardAlmoco = delivery => {
+  const a = S.cfg.almoco || {}, tams = (a.tamanhos || []).filter(t => num(t.preco) > 0), ops = (a.opcoes || []).filter(o => o.nome);
+  return `<div class="almcard${a.foto ? "" : " semfoto"}">${a.foto ? `<img src="${esc(a.foto)}" alt="Almoço do dia">` : ""}<div class="almtxt">
+    <h4>${esc(a.titulo || "Almoço do dia")}</h4>
+    ${delivery ? "" : ops.map((o, i) => `<p><b>Opção ${i + 1}: ${esc(o.nome)}</b>${o.desc ? `<br>${esc(o.desc)}` : ""}</p>`).join("")}
+    ${delivery ? "" : `<div class="tams">${tams.map(t => `<span class="price">${esc(t.nome)} · ${brl(t.preco)}</span>`).join("")}</div>`}
+    ${a.obs ? `<p class="obs">${esc(a.obs)}</p>` : ""}</div></div>`;
+};
 const rCardapio = () => {
   $("horario").textContent = S.cfg.horario || "";
   chips($("chipsCardapio"), "listaCardapio", noSalao);
-  $("listaCardapio").innerHTML = cats(noSalao).map(c => `<h3 data-c="${esc(c)}" style="scroll-margin-top:130px">${esc(c)}</h3>` +
-    S.menu.filter(m => m.cat === c && noSalao(m)).map(m => `<div class="item"><div><b>${esc(m.nome)}</b><p>${esc(m.desc)}</p></div><span class="price">${brl(m.preco)}</span></div>`).join("")).join("");
+  $("listaCardapio").innerHTML = cats(noSalao).map(c => `<h3 data-c="${esc(c)}" style="scroll-margin-top:130px">${esc(c)}</h3>` + (c === CAT_ALMOCO ? cardAlmoco(false) :
+    menuAtual().filter(m => m.cat === c && noSalao(m)).map(m => `<div class="item"><div><b>${esc(m.nome)}</b><p>${esc(m.desc)}</p></div><span class="price">${brl(m.preco)}</span></div>`).join(""))).join("");
 };
 
 // ---------- delivery do cliente ----------
 let cart = {};
 let ck = { nome: "", telefone: "", tipo: "Entrega", endereco: "", bairro: "", ref: "", pagamento: "Pix", troco: "", obs: "" };
-const cartItens = () => Object.entries(cart).filter(([, q]) => q > 0).map(([id, q]) => { const m = S.menu.find(x => x.id === id); return m && noDelivery(m) && { mid: id, nome: m.nome, preco: precoDel(m), custo: m.custo, qtd: q }; }).filter(Boolean);
+const cartItens = () => Object.entries(cart).filter(([, q]) => q > 0).map(([id, q]) => { const m = menuAtual().find(x => x.id === id); return m && noDelivery(m) && { mid: id, nome: m.nome, preco: precoDel(m), custo: m.custo, qtd: q }; }).filter(Boolean);
 const rDelivery = () => {
   chips($("chipsDelivery"), "listaDelivery", noDelivery);
-  $("listaDelivery").innerHTML = cats(noDelivery).map(c => `<h3 data-c="${esc(c)}" style="scroll-margin-top:130px">${esc(c)}</h3>` +
-    S.menu.filter(m => m.cat === c && noDelivery(m)).map(m => `<div class="item"><div><b>${esc(m.nome)}</b><p>${esc(m.desc)}</p><span class="price">${brl(precoDel(m))}</span></div>
+  $("listaDelivery").innerHTML = cats(noDelivery).map(c => `<h3 data-c="${esc(c)}" style="scroll-margin-top:130px">${esc(c)}</h3>` + (c === CAT_ALMOCO ? cardAlmoco(true) : "") +
+    menuAtual().filter(m => m.cat === c && noDelivery(m)).map(m => `<div class="item"><div><b>${esc(m.nome)}</b><p>${esc(m.desc)}</p><span class="price">${brl(precoDel(m))}</span></div>
       <div class="qty">${cart[m.id] ? `<button class="min" data-menos="${esc(m.id)}" aria-label="Tirar ${esc(m.nome)}">−</button><span>${cart[m.id]}</span>` : ""}<button data-mais="${esc(m.id)}" aria-label="Adicionar ${esc(m.nome)}">+</button></div></div>`).join("")).join("");
   rCarrinho();
 };

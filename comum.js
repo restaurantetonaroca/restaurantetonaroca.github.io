@@ -114,7 +114,18 @@ const catOn = c => !(S.cfg.catsOff || []).includes(c);
 const noSalao = m => m.ativo && m.local !== false && catOn(m.cat);
 const noDelivery = m => m.ativo && m.delivery !== false && catOn(m.cat);
 const precoDel = m => num(m.precoDelivery) || m.preco;
-const cats = filtro => [...new Set([...TNR_CATEGORIAS, ...S.menu.map(m => m.cat)])].filter(c => S.menu.some(m => m.cat === c && filtro(m)));
+// Almoço do dia: a equipe escreve as opções e os tamanhos; cada combinação vira um item vendável
+const CAT_ALMOCO = "Almoço do dia";
+const itensAlmoco = () => {
+  const a = S.cfg.almoco; if (!a) return [];
+  const tams = (a.tamanhos || []).filter(t => num(t.preco) > 0), dl = a.delivery !== false, its = [];
+  (a.opcoes || []).filter(o => o.nome).forEach((o, i) => tams.forEach((t, j) => its.push({ id: `alm-${i}-${j}`, cat: CAT_ALMOCO, nome: `${o.nome}${t.nome ? " · " + t.nome : ""}`, desc: o.desc || "", preco: num(t.preco), custo: num(t.custo), ativo: true, delivery: dl, almoco: true })));
+  (a.adicionais || []).filter(x => x.nome && num(x.preco) > 0).forEach((x, k) => its.push({ id: `alm-add-${k}`, cat: CAT_ALMOCO, nome: x.nome, desc: "Adicional", preco: num(x.preco), custo: 0, ativo: true, delivery: dl, almoco: true }));
+  return its;
+};
+const menuAtual = () => [...itensAlmoco(), ...S.menu];
+const ordemCats = () => [...new Set([CAT_ALMOCO, ...TNR_CATEGORIAS, ...S.menu.map(m => m.cat)])];
+const cats = filtro => { const mm = menuAtual(); return ordemCats().filter(c => mm.some(m => m.cat === c && filtro(m))); };
 
 // ---------- avisos e janelas ----------
 let tt;

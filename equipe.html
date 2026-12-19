@@ -18,6 +18,7 @@
   </div>
   <nav class="tabs" id="tabs">
     <a href="#comandas" data-v="comandas">Comandas</a>
+    <a href="#almoco" data-v="almoco">Almoço</a>
     <a href="#pedidos" data-v="pedidos">Pedidos <i id="badgePed" class="badge" hidden></i></a>
     <a href="#financeiro" data-v="financeiro">Financeiro</a>
     <a href="#qrcode" data-v="qrcode">QR Code</a>
@@ -42,9 +43,9 @@
     <div class="split comandas">
       <div class="card">
         <h2>Comandas abertas</h2>
-        <form id="formAbrir">
-          <div class="row"><input id="novoCliente" placeholder="Nome do cliente" autocomplete="off" required><button class="btn">Abrir</button></div>
-          <div class="row conv" id="convRow" hidden><input id="convQtd" type="number" min="0" step="1" inputmode="numeric" value="1" aria-label="Quantidade de convites"><select id="convTipo" aria-label="Tipo de convite"></select></div>
+        <form id="formAbrir" class="row">
+          <input id="novoCliente" placeholder="Nome do cliente" autocomplete="off" required>
+          <button class="btn">Abrir</button>
         </form>
         <div id="listaComandas"></div>
       </div>
@@ -97,6 +98,29 @@
         <div id="listaDesp"></div>
       </div>
       <div class="card"><h3>Vendas do período</h3><div id="listaVendas"></div></div>
+    </div>
+  </section>
+
+<section id="v-almoco" class="view">
+    <div class="row between wrap"><h2 class="pagetitle">Almoço do dia</h2><button class="btn" id="almOnOff"></button></div>
+    <p class="muted">Escreva o almoço de hoje. Tudo é salvo sozinho e aparece no site e na comanda. Para o almoço sumir do site (à noite, por exemplo), toque em "Desligar almoço".</p>
+    <div class="grid2">
+      <div>
+        <div class="card cfg">
+          <label>Título<input id="almTitulo" placeholder="ex.: Almoço de sábado"></label>
+          <label>Observação (aparece embaixo)<input id="almObs" placeholder="ex.: Bife de boi + R$ 3,00"></label>
+          <label class="chk"><input type="checkbox" id="almDel"> Vender também no delivery</label>
+        </div>
+        <div class="card"><h3>Opções de prato</h3><div id="almOpcoes"></div><button class="btn ghost" data-add-lista="opcoes">Adicionar opção</button></div>
+        <div class="card"><h3>Tamanhos e preços</h3><div id="almTamanhos"></div><button class="btn ghost" data-add-lista="tamanhos">Adicionar tamanho</button></div>
+        <div class="card"><h3>Adicionais</h3><p class="muted">Ex.: trocar por bife de boi, ovo extra.</p><div id="almAdicionais"></div><button class="btn ghost" data-add-lista="adicionais">Adicionar adicional</button></div>
+      </div>
+      <div class="card">
+        <h3>Foto do almoço</h3>
+        <p class="muted">Pode ser a foto do prato ou a arte do dia.</p>
+        <div id="almFotoBox"></div>
+        <div class="row wrap"><label class="btn ghost">Escolher foto<input type="file" id="almFoto" accept="image/*" hidden></label><button class="btn ghost" id="almSemFoto">Remover foto</button></div>
+      </div>
     </div>
   </section>
 
