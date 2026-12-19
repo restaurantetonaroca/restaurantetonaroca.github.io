@@ -91,9 +91,14 @@ const rPedidos = () => {
     ${p.tipo === "Entrega" ? `<div class="line"><span>Entrega</span><span>${brl(p.taxa)}</span></div>` : ""}
     <div class="line total"><span>Total · ${esc(p.pagamento)}${p.troco ? ` (troco p/ ${brl(p.troco)})` : ""}</span><span>${brl(totalPedido(p))}</span></div>
     ${p.obs ? `<p class="muted">Obs.: ${esc(p.obs)}</p>` : ""}
-    <div class="row wrap">${p.status === "novo" ? `<button class="btn" data-st="confirmado" data-id="${p.id}">Confirmar</button>` : ""}${p.status === "confirmado" ? `<button class="btn" data-st="entregue" data-id="${p.id}">Entregue</button>` : ""}${["novo", "confirmado"].includes(p.status) ? `<button class="btn ghost" data-st="cancelado" data-id="${p.id}">Cancelar</button>` : ""}</div>
+    <div class="row wrap">${p.status === "novo" ? `<button class="btn" data-st="confirmado" data-id="${p.id}">Confirmar</button>` : ""}${p.status === "confirmado" ? `<button class="btn" data-st="entregue" data-id="${p.id}">Entregue</button>` : ""}${["novo", "confirmado"].includes(p.status) ? `<button class="btn ghost" data-st="cancelado" data-id="${p.id}">Cancelar</button>` : ""}<button class="btn ghost" data-apagar="${p.id}">Excluir</button></div>
   </div>`).join("") : `<p class="empty">Nenhum pedido ainda. Os pedidos feitos no site aparecem aqui.</p>`;
 };
+$("listaPedidos").addEventListener("click", e => {
+  const x = e.target.closest("[data-apagar]"); if (!x) return; const p = S.pedidos.find(q => q.id === x.dataset.apagar);
+  modal(`<h2>Excluir o pedido nº ${p.num} de ${esc(p.cliente)}?</h2><p class="muted">Ele some da lista e do financeiro. Não dá para desfazer. Use para pedidos de teste ou duplicados.</p><div class="row"><button class="btn danger" id="okApagar">Excluir</button><button class="btn ghost" data-fechar>Voltar</button></div>`,
+    s => s.querySelector("#okApagar").onclick = () => { S.pedidos = S.pedidos.filter(q => q.id !== p.id); save(); fecharModal(); rPedidos(); badge(); toast("Pedido excluído"); });
+});
 $("listaPedidos").addEventListener("click", e => { const b = e.target.closest("[data-st]"); if (!b) return; const p = S.pedidos.find(x => x.id === b.dataset.id); p.status = b.dataset.st; save(); rPedidos(); badge(); });
 
 // ---------- financeiro ----------
