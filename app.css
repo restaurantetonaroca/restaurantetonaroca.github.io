@@ -156,3 +156,6 @@ body.cli{--bg:#fff;--card:#fff;--ink:#2f1d10;--muted:#7a6552;--line:#ecdcc2;--so
 .almtxt .tams{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 8px}.almtxt .tams .price{font-size:18px}
 .almtxt .obs{font-style:italic;color:#6b3a1a;font-weight:700}
 @media(max-width:700px){.almcard{grid-template-columns:minmax(0,1fr)}}
+.cli .btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}.cli .btn.danger{background:#b3261e;color:#fff}
+.cli h2,.cli h3{color:#5b3418}
+.cli .kpi.main span{color:#f6e3c6}.cli .seg button.on{background:#6b3a1a}
