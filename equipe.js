@@ -102,7 +102,7 @@ const vendas = () => [
   ...S.comandas.filter(c => c.status === "fechada").map(c => ({ quando: c.fechadaEm, canal: "Salão", cliente: c.cliente, total: totalComanda(c), custo: custoItens(c.itens), pag: c.pagamento, itens: c.itens })),
   ...S.pedidos.filter(p => ["confirmado", "entregue"].includes(p.status)).map(p => ({ quando: p.criadoEm, canal: "Delivery", cliente: p.cliente, total: totalPedido(p), custo: custoItens(p.itens), pag: p.pagamento, itens: p.itens }))
 ].sort((a, b) => b.quando - a.quando);
-const inicio = () => { const d = new Date(); d.setHours(0, 0, 0, 0); if (periodo === "7") d.setDate(d.getDate() - 6); if (periodo === "mes") d.setDate(1); return periodo === "tudo" ? 0 : d.getTime(); };
+const inicio = () => { const d = new Date(); d.setHours(0, 0, 0, 0); if (periodo === "7") d.setDate(d.getDate() - 6); if (periodo === "30") d.setDate(d.getDate() - 29); if (periodo === "mes") d.setDate(1); return periodo === "tudo" ? 0 : d.getTime(); };
 const bars = (obj, alt) => { const arr = Object.entries(obj).sort((a, b) => b[1] - a[1]); const max = Math.max(1, ...arr.map(x => x[1])); return arr.length ? arr.map(([k, v]) => `<div class="bar${alt ? " alt" : ""}"><div><span>${esc(k)}</span><span>${alt ? v + " un" : brl(v)}</span></div><i><em style="width:${(v / max * 100).toFixed(1)}%"></em></i></div>`).join("") : `<p class="muted">Sem vendas no período.</p>`; };
 const rFin = () => {
   document.querySelectorAll("#periodo button").forEach(b => b.classList.toggle("on", b.dataset.p === periodo));
@@ -117,7 +117,52 @@ const rFin = () => {
   $("listaDesp").innerHTML = ds.length ? ds.sort((a, b) => b.data.localeCompare(a.data)).map(d => `<div class="line"><span>${d.data.slice(8)}/${d.data.slice(5, 7)} · ${esc(d.desc)} <small class="muted">${esc(d.cat)}</small></span><span class="row"><b>${brl(d.valor)}</b><button class="x" data-del="${d.id}" aria-label="Apagar despesa">×</button></span></div>`).join("") : `<p class="muted">Nenhuma despesa no período.</p>`;
   $("listaVendas").innerHTML = vs.length ? vs.slice(0, 40).map(v => `<div class="line"><span>${dataBR(v.quando)} · ${esc(v.cliente)} <small class="muted">${v.canal} · ${esc(v.pag)}</small></span><b>${brl(v.total)}</b></div>`).join("") : `<p class="muted">Sem vendas no período.</p>`;
   if (!$("despData").value) $("despData").value = dia(Date.now());
+  rRelatorios(vs);
 };
+
+// ---------- relatórios ----------
+const SEMANA = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+const barsFixas = (lista, fmt) => { const max = Math.max(1, ...lista.map(x => x[1])); return lista.some(x => x[1]) ? lista.map(([k, v]) => `<div class="bar"><div><span>${esc(k)}</span><span>${fmt(v)}</span></div><i><em style="width:${(v / max * 100).toFixed(1)}%"></em></i></div>`).join("") : `<p class="muted">Sem vendas no período.</p>`; };
+const itensDoPeriodo = vs => {
+  const m = {};
+  vs.forEach(v => v.itens.forEach(i => { const x = m[i.nome] ||= { nome: i.nome, qtd: 0, fat: 0, custo: 0 }; x.qtd += i.qtd; x.fat += i.preco * i.qtd; x.custo += (i.custo || 0) * i.qtd; }));
+  S.menu.filter(x => x.ativo).forEach(x => m[x.nome] ||= { nome: x.nome, qtd: 0, fat: 0, custo: 0 }); // itens ativos que não venderam nada
+  return Object.values(m).sort((a, b) => b.qtd - a.qtd || b.fat - a.fat);
+};
+const rRelatorios = vs => {
+  // por dia (do mais antigo ao mais recente)
+  const pd = {}; vs.forEach(v => { const k = dia(v.quando); pd[k] = (pd[k] || 0) + v.total; });
+  const dias = Object.keys(pd).sort().slice(-31), maxD = Math.max(1, ...dias.map(k => pd[k]));
+  $("barDias").innerHTML = dias.length ? dias.map(k => { const d = new Date(k + "T12:00"); return `<div class="col" title="${SEMANA[d.getDay()]} ${k.slice(8)}/${k.slice(5, 7)}: ${brl(pd[k])}"><span class="v">${Math.round(pd[k])}</span><i style="height:${(pd[k] / maxD * 100).toFixed(1)}%"></i><span>${k.slice(8)}/${k.slice(5, 7)}<br>${SEMANA[d.getDay()].slice(0, 3)}</span></div>`; }).join("") : `<p class="muted">Sem vendas no período.</p>`;
+  // dia da semana: média por dia com venda
+  const sem = Array.from({ length: 7 }, () => ({ tot: 0, dias: new Set() }));
+  vs.forEach(v => { const d = new Date(v.quando); sem[d.getDay()].tot += v.total; sem[d.getDay()].dias.add(dia(v.quando)); });
+  $("barSemana").innerHTML = barsFixas([1, 2, 3, 4, 5, 6, 0].map(i => [SEMANA[i], sem[i].dias.size ? sem[i].tot / sem[i].dias.size : 0]), brl);
+  // horário
+  const hs = {}; vs.forEach(v => { const h = new Date(v.quando).getHours(); hs[h] = (hs[h] || 0) + 1; });
+  const hk = Object.keys(hs).map(Number), h0 = Math.min(...hk), h1 = Math.max(...hk);
+  $("barHora").innerHTML = hk.length ? barsFixas(Array.from({ length: h1 - h0 + 1 }, (_, i) => [`${h0 + i}h`, hs[h0 + i] || 0]), n => n + (n === 1 ? " venda" : " vendas")) : `<p class="muted">Sem vendas no período.</p>`;
+  // itens
+  const its = itensDoPeriodo(vs), totQ = its.reduce((a, x) => a + x.qtd, 0) || 1;
+  document.querySelector("#tblItens tbody").innerHTML = its.map(x => `<tr${x.qtd ? "" : ' class="zero"'}><td>${esc(x.nome)}</td><td class="n">${x.qtd}</td><td>${brl(x.fat)}</td><td>${brl(x.fat - x.custo)}</td><td>${(x.qtd / totQ * 100).toFixed(1)}%</td></tr>`).join("");
+};
+
+// planilhas (CSV com ; e vírgula decimal, que o Excel em português abre direto)
+const csvNum = n => (Number(n) || 0).toFixed(2).replace(".", ",");
+const csvTxt = s => `"${String(s ?? "").replace(/"/g, '""')}"`;
+const baixar = (nome, linhas) => {
+  const blob = new Blob(["\ufeff" + linhas.map(l => l.join(";")).join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nome; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+$("v-financeiro").addEventListener("click", e => {
+  const b = e.target.closest("[data-csv]"); if (!b) return;
+  const t0 = inicio(), vs = vendas().filter(v => v.quando >= t0), sufixo = `${periodo}-${dia(Date.now())}.csv`;
+  if (b.dataset.csv === "vendas") baixar(`vendas-${sufixo}`, [["Data", "Hora", "Dia da semana", "Canal", "Cliente", "Pagamento", "Itens", "Total", "Custo", "Lucro bruto"],
+    ...vs.map(v => { const d = new Date(v.quando); return [dia(d), hora(d), SEMANA[d.getDay()], v.canal, csvTxt(v.cliente), csvTxt(v.pag), csvTxt(v.itens.map(i => `${i.qtd}x ${i.nome}`).join(", ")), csvNum(v.total), csvNum(v.custo), csvNum(v.total - v.custo)]; })]);
+  if (b.dataset.csv === "itens") baixar(`itens-${sufixo}`, [["Item", "Quantidade", "Faturamento", "Custo", "Lucro bruto"], ...itensDoPeriodo(vs).map(x => [csvTxt(x.nome), x.qtd, csvNum(x.fat), csvNum(x.custo), csvNum(x.fat - x.custo)])]);
+  if (b.dataset.csv === "despesas") baixar(`despesas-${sufixo}`, [["Data", "Descrição", "Categoria", "Valor"], ...S.despesas.filter(d => !t0 || d.data >= dia(t0)).map(d => [d.data, csvTxt(d.desc), csvTxt(d.cat), csvNum(d.valor)])]);
+  toast("Planilha baixada");
+});
 $("periodo").addEventListener("click", e => { const b = e.target.closest("[data-p]"); if (b) { periodo = b.dataset.p; rFin(); } });
 $("formDesp").addEventListener("submit", e => {
   e.preventDefault();

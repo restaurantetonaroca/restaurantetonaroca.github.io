@@ -77,6 +77,12 @@ main{max-width:1240px;margin:0 auto;padding:16px}
 .bar i{display:block;height:10px;border-radius:6px;background:var(--soft);margin-top:4px;overflow:hidden}
 .bar i em{display:block;height:100%;background:var(--g2);border-radius:6px}
 .bar.alt i em{background:var(--y)}
+.cols{display:flex;align-items:flex-end;gap:6px;height:200px;overflow-x:auto;overflow-y:hidden;padding-top:18px}
+.col{flex:1 0 34px;max-width:64px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:12px;text-align:center;color:var(--muted);line-height:1.2}
+.col i{display:block;width:70%;min-height:2px;background:var(--g2);border-radius:6px 6px 0 0}
+.col .v{font-weight:800;color:var(--ink);margin-bottom:2px}
+.col span:last-child{margin-top:4px}
+.tbl tr.zero td{color:#b3261e}
 .desp{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.2fr) minmax(0,1fr);gap:8px;margin-bottom:10px}
 .desp input[type=date]{grid-column:span 2}
 .tbl{width:100%;border-collapse:collapse}.tbl th{text-align:left;font-size:14px;color:var(--muted);padding:6px}

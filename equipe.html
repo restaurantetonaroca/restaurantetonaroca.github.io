@@ -61,7 +61,7 @@
     <div class="fin-head">
       <h2 class="pagetitle" id="finTitulo">Financeiro</h2>
       <div class="seg" id="periodo">
-        <button data-p="hoje">Hoje</button><button data-p="7">7 dias</button><button data-p="mes">Mês</button><button data-p="tudo">Tudo</button>
+        <button data-p="hoje">Hoje</button><button data-p="7">7 dias</button><button data-p="mes">Mês</button><button data-p="30">30 dias</button><button data-p="tudo">Tudo</button>
       </div>
     </div>
     <div class="kpis" id="kpis"></div>
@@ -69,6 +69,20 @@
       <div class="card"><h3>Formas de pagamento</h3><div id="barPag"></div></div>
       <div class="card"><h3>Salão x delivery</h3><div id="barCanal"></div></div>
       <div class="card"><h3>Mais vendidos</h3><div id="barTop"></div></div>
+    </div>
+    <div class="card"><h3>Faturamento por dia</h3><div id="barDias" class="cols"></div></div>
+    <div class="grid2">
+      <div class="card"><h3>Melhor dia da semana</h3><p class="muted">Média de faturamento em cada dia da semana em que houve venda.</p><div id="barSemana"></div></div>
+      <div class="card"><h3>Horários de movimento</h3><p class="muted">Número de vendas por hora do dia.</p><div id="barHora"></div></div>
+    </div>
+    <div class="card">
+      <div class="row between wrap"><h3>Desempenho dos itens</h3><span class="muted">do mais vendido ao menos vendido</span></div>
+      <div class="scroll"><table class="tbl" id="tblItens"><thead><tr><th>Item</th><th>Qtd</th><th>Faturamento</th><th>Lucro bruto</th><th>% das vendas</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div class="card">
+      <h3>Baixar planilhas</h3>
+      <p class="muted">Arquivos que abrem no Excel ou no Google Planilhas, com os dados do período escolhido.</p>
+      <div class="row wrap"><button class="btn ghost" data-csv="vendas">Vendas</button><button class="btn ghost" data-csv="itens">Itens vendidos</button><button class="btn ghost" data-csv="despesas">Despesas</button></div>
     </div>
     <div class="grid2">
       <div class="card">
