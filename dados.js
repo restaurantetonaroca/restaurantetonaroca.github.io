@@ -8,7 +8,7 @@ window.TNR_CONFIG = {
   taxaEntrega: 6,
   pedidoMinimo: 25,
   horario: "Ter a dom, das 11h às 22h",
-  siteUrl: "https://claude.ai/artifact/RTw7P8THBpXPr4LQsUtq2F" // prévia; trocar pelo endereço do site quando for ao ar
+  siteUrl: "https://tuliodomingos13-web.github.io/tonaroca/"
 };
 
 window.TNR_CATEGORIAS = ["Marmitex", "Pratos caseiros", "Petiscos", "Porções da roça", "Bebidas", "Sobremesas"];
