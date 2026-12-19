@@ -5,7 +5,8 @@ window.TNR_CONFIG = {
   nome: "Tô na Roça",
   subtitulo: "Comida caseira e petisqueria",
   whatsapp: "5531993379425",
-  taxaEntrega: 6,
+  taxaEntrega: 0, // 0 = a combinar pelo WhatsApp
+  forcar: { versao: 1, taxaEntrega: 0 }, // aplica uma vez no banco (taxa passou a ser a combinar)
   pedidoMinimo: 25,
   horario: "Ter a dom, das 11h às 22h",
   siteUrl: "https://restaurantetonaroca.github.io/",

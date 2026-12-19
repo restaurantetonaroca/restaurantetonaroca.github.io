@@ -52,8 +52,8 @@ const msgWpp = (p) => {
   const L = [`*Pedido Tô na Roça*${p.num ? ` nº ${p.num}` : ""}`, ""];
   p.itens.forEach(i => L.push(`${i.qtd}x ${i.nome} = ${brl(i.preco * i.qtd)}`));
   L.push("", `Subtotal: ${brl(somaItens(p.itens))}`);
-  if (p.tipo === "Entrega") L.push(`Entrega: ${brl(p.taxa)}`);
-  L.push(`*Total: ${brl(totalPedido(p))}*`, "", `Nome: ${p.cliente}`, `Telefone: ${p.telefone}`);
+  if (p.tipo === "Entrega") L.push(`Entrega: ${p.taxa ? brl(p.taxa) : "a combinar"}`);
+  L.push(`*Total: ${brl(totalPedido(p))}*${p.tipo === "Entrega" && !p.taxa ? " + entrega (a combinar)" : ""}`, "", `Nome: ${p.cliente}`, `Telefone: ${p.telefone}`);
   if (p.tipo === "Entrega") { L.push(`Endereço: ${p.endereco} - ${p.bairro}`); if (p.ref) L.push(`Referência: ${p.ref}`); } else L.push("Vou retirar no restaurante");
   L.push(`Pagamento: ${p.pagamento}${p.pagamento === "Dinheiro" && p.troco ? ` (troco para ${brl(p.troco)})` : ""}`);
   if (p.obs) L.push(`Obs.: ${p.obs}`);
@@ -72,8 +72,8 @@ const rCarrinho = () => {
   const its = cartItens(), sub = somaItens(its), taxa = ck.tipo === "Entrega" ? num(S.cfg.taxaEntrega) : 0;
   const opt = (v, arr) => arr.map(o => `<option${o === v ? " selected" : ""}>${o}</option>`).join("");
   $("carrinho").innerHTML = `<h2>Seu pedido</h2>` + (its.length ? its.map(i => `<div class="line"><span>${i.qtd}x ${esc(i.nome)}</span><b>${brl(i.preco * i.qtd)}</b></div>`).join("") +
-    `<div class="line"><span>Subtotal</span><span>${brl(sub)}</span></div>` + (taxa ? `<div class="line"><span>Entrega</span><span>${brl(taxa)}</span></div>` : "") +
-    `<div class="line total"><span>Total</span><span>${brl(sub + taxa)}</span></div>` : `<p class="empty">Toque em + para adicionar itens.</p>`) +
+    `<div class="line"><span>Subtotal</span><span>${brl(sub)}</span></div>` + (ck.tipo === "Entrega" ? `<div class="line"><span>Entrega</span><span>${taxa ? brl(taxa) : "a combinar pelo WhatsApp"}</span></div>` : "") +
+    `<div class="line total"><span>${ck.tipo === "Entrega" && !taxa ? "Total sem a entrega" : "Total"}</span><span>${brl(sub + taxa)}</span></div>` : `<p class="empty">Toque em + para adicionar itens.</p>`) +
     `<form class="checkout" id="ckForm">
       <input id="ckNome" placeholder="Seu nome" value="${esc(ck.nome)}" autocomplete="name">
       <input id="ckTel" placeholder="Telefone com DDD" inputmode="tel" value="${esc(ck.telefone)}" autocomplete="tel">

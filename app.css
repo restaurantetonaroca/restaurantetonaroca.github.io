@@ -120,6 +120,7 @@ body.fora .tabs{display:none}
 .chk{display:flex!important;align-items:center;gap:10px}.chk input{width:22px;height:22px;min-height:0}
 label.btn{cursor:pointer}
 @media(max-width:600px){#almOpcoes .almrow{grid-template-columns:minmax(0,1fr) auto}#almOpcoes .almrow input[data-f=desc]{grid-column:1;grid-row:2}}
+.chips.filtro{position:static;flex-wrap:wrap;padding:4px 0 10px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1d2a12;color:#fff;padding:12px 20px;border-radius:999px;font-weight:700;z-index:30}
 .checkout{display:grid;gap:8px;margin-top:12px}
 @media(max-width:860px){.split,.split.comandas,.grid2,.grid3{grid-template-columns:minmax(0,1fr)}.cart{position:static}}

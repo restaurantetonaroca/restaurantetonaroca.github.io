@@ -129,7 +129,7 @@ const rPedidos = () => {
     <div class="row between"><h3>nº ${p.num} · ${esc(p.cliente)}</h3><span class="tag">${stNome[p.status]}</span></div>
     <p class="muted">${dataBR(p.criadoEm)} · ${esc(p.telefone)} · ${esc(p.tipo)}${p.tipo === "Entrega" ? `<br>${esc(p.endereco)} - ${esc(p.bairro)}${p.ref ? ` (${esc(p.ref)})` : ""}` : ""}</p>
     ${p.itens.map(i => `<div class="line"><span>${i.qtd}x ${esc(i.nome)}</span><span>${brl(i.preco * i.qtd)}</span></div>`).join("")}
-    ${p.tipo === "Entrega" ? `<div class="line"><span>Entrega</span><span>${brl(p.taxa)}</span></div>` : ""}
+    ${p.tipo === "Entrega" ? `<div class="line"><span>Entrega</span><span>${p.taxa ? brl(p.taxa) : "a combinar"}</span></div>` : ""}
     <div class="line total"><span>Total · ${esc(p.pagamento)}${p.troco ? ` (troco p/ ${brl(p.troco)})` : ""}</span><span>${brl(totalPedido(p))}</span></div>
     ${p.obs ? `<p class="muted">Obs.: ${esc(p.obs)}</p>` : ""}
     <div class="row wrap">${p.status === "novo" ? `<button class="btn" data-st="confirmado" data-id="${p.id}">Confirmar</button>` : ""}${p.status === "confirmado" ? `<button class="btn" data-st="entregue" data-id="${p.id}">Entregue</button>` : ""}${["novo", "confirmado"].includes(p.status) ? `<button class="btn ghost" data-st="cancelado" data-id="${p.id}">Cancelar</button>` : ""}<button class="btn ghost" data-apagar="${p.id}">Excluir</button></div>
@@ -232,11 +232,16 @@ $("catToggles").addEventListener("click", e => {
   const b = e.target.closest("[data-cat]"); if (!b) return; const c = b.dataset.cat, off = new Set(S.cfg.catsOff || []);
   off.has(c) ? off.delete(c) : off.add(c); S.cfg.catsOff = [...off]; save(); rToggles(); toast(`${c}: ${off.has(c) ? "desligado" : "ligado"}`);
 });
+let filtroCat = "";
+$("filtroMenu").addEventListener("click", e => { const b = e.target.closest("[data-fc]"); if (!b) return; filtroCat = b.dataset.fc; rAjustes(); });
 const rAjustes = () => {
   rToggles();
-  $("cfgWpp").value = S.cfg.whatsapp; $("cfgTaxa").value = S.cfg.taxaEntrega; $("cfgMin").value = S.cfg.pedidoMinimo; $("cfgHor").value = S.cfg.horario; $("cfgSite").value = S.cfg.siteUrl || "";
+  $("cfgWpp").value = S.cfg.whatsapp; $("cfgTaxa").value = num(S.cfg.taxaEntrega) || ""; $("cfgMin").value = S.cfg.pedidoMinimo; $("cfgHor").value = S.cfg.horario; $("cfgSite").value = S.cfg.siteUrl || "";
   const catList = [...new Set([...TNR_CATEGORIAS, ...S.menu.map(m => m.cat)])];
-  document.querySelector("#tblMenu tbody").innerHTML = S.menu.map((m, k) => `<tr data-k="${k}">
+  const cs = [...new Set(S.menu.map(m => m.cat))];
+  if (filtroCat && !cs.includes(filtroCat)) filtroCat = "";
+  $("filtroMenu").innerHTML = ["", ...ordemCats().filter(c => cs.includes(c))].map(c => `<button class="${c === filtroCat ? "on" : ""}" data-fc="${esc(c)}">${c ? esc(c) : "Todos"}</button>`).join("");
+  document.querySelector("#tblMenu tbody").innerHTML = S.menu.map((m, k) => filtroCat && m.cat !== filtroCat ? "" : `<tr data-k="${k}">
     <td><input type="checkbox" data-f="ativo" ${m.ativo ? "checked" : ""} aria-label="Ativo"></td>
     <td><input data-f="nome" value="${esc(m.nome)}" aria-label="Nome"><input data-f="desc" value="${esc(m.desc)}" aria-label="Descrição" style="margin-top:4px;font-size:14px"></td>
     <td><select data-f="cat" aria-label="Categoria">${catList.map(c => `<option${c === m.cat ? " selected" : ""}>${esc(c)}</option>`).join("")}</select></td>
@@ -256,7 +261,7 @@ $("tblMenu").addEventListener("change", e => {
 $("tblMenu").addEventListener("click", e => { const b = e.target.closest("[data-rm]"); if (!b) return; const m = S.menu[b.dataset.rm];
   modal(`<h2>Remover ${esc(m.nome)}?</h2><p class="muted">Para só esconder do cardápio, desmarque "Ativo".</p><div class="row"><button class="btn danger" id="okRm">Remover</button><button class="btn ghost" data-fechar>Voltar</button></div>`,
     s => s.querySelector("#okRm").onclick = () => { S.menu.splice(b.dataset.rm, 1); save(); fecharModal(); rAjustes(); }); });
-$("addItem").addEventListener("click", () => { S.menu.push({ id: uid(), cat: TNR_CATEGORIAS[0], nome: "Novo item", desc: "", preco: 0, custo: 0, ativo: true, local: true, delivery: true }); save(); rAjustes(); const r = document.querySelector("#tblMenu tbody tr:last-child input[data-f=nome]"); r.focus(); r.select(); });
+$("addItem").addEventListener("click", () => { S.menu.push({ id: uid(), cat: filtroCat || "Porções", nome: "Novo item", desc: "", preco: 0, custo: 0, ativo: true, local: true, delivery: true }); save(); rAjustes(); const r = document.querySelector("#tblMenu tbody tr:last-child input[data-f=nome]"); r.focus(); r.select(); });
 $("formCfg").addEventListener("submit", e => { e.preventDefault(); Object.assign(S.cfg, { whatsapp: $("cfgWpp").value.replace(/\D/g, ""), taxaEntrega: num($("cfgTaxa").value), pedidoMinimo: num($("cfgMin").value), horario: $("cfgHor").value.trim(), siteUrl: $("cfgSite").value.trim() }); save(); rAjustes(); toast("Dados salvos"); });
 $("copiarBackup").addEventListener("click", async () => { const t = JSON.stringify(S); try { await navigator.clipboard.writeText(t); toast("Dados copiados"); } catch (e) { $("backupTxt").value = t; $("backupTxt").select(); toast("Selecionei o texto, copie manualmente"); } });
 

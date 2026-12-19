@@ -39,12 +39,17 @@ const carregarCardapio = async () => {
     if (r.chave === "cfg") S.cfg = { ...TNR_CONFIG, ...r.dados };
     salvo["config:" + r.chave] = JSON.stringify(r.dados);
   });
-  menuDoArquivo = aplicarVersaoArquivo();
+  menuDoArquivo = aplicarVersaoArquivo() | aplicarAjustesForcados();
   return data.map(r => r.chave);
 };
 // Quando o cardápio do arquivo dados.js é mais novo que o do banco, ele substitui o do banco
 // (os custos já preenchidos no app são mantidos). O app da equipe então grava a versão nova no banco.
 let menuDoArquivo = false;
+// Ajustes que eu (Claude) preciso mudar no banco: TNR_CONFIG.forcar = { versao, ...campos }
+const aplicarAjustesForcados = () => {
+  const f = TNR_CONFIG.forcar; if (!f || (S.cfg.forcarVersao || 0) >= f.versao) return false;
+  const { versao, ...campos } = f; Object.assign(S.cfg, campos, { forcarVersao: versao }); return true;
+};
 const aplicarVersaoArquivo = () => {
   if ((S.cfg.menuVersao || 0) >= (window.TNR_MENU_VERSAO || 0)) return false;
   const antigo = Object.fromEntries(S.menu.map(m => [m.id, m]));
