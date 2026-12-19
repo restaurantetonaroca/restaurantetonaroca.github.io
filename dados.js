@@ -13,7 +13,7 @@ window.TNR_CONFIG = {
 
 // Versão do cardápio: aumente este número a cada mudança feita por aqui.
 // Quando o número daqui for maior que o do banco, o cardápio do banco é trocado por este (mantendo os custos já preenchidos no app).
-window.TNR_MENU_VERSAO = 3;
+window.TNR_MENU_VERSAO = 4;
 
 // Ordem das categorias no cardápio
 window.TNR_CATEGORIAS = ["Prato feito", "Porções", "Cervejas", "Refrigerantes", "Outras bebidas", "Sobremesas"];
@@ -34,5 +34,6 @@ window.TNR_MENU = [
   { id: "refri2l", cat: "Refrigerantes", nome: "Refrigerante 2 litros", desc: "Garrafa 2 L", preco: 13.00, delivery: true },
   { id: "agua", cat: "Outras bebidas", nome: "Água", desc: "", preco: 3.00, delivery: true },
   { id: "sucocopo", cat: "Outras bebidas", nome: "Suco natural (copo)", desc: "Copo", preco: 8.00, delivery: false },
-  { id: "sucojarra", cat: "Outras bebidas", nome: "Suco natural (jarra)", desc: "Jarra", preco: 20.00, delivery: false }
+  { id: "sucojarra", cat: "Outras bebidas", nome: "Suco natural (jarra)", desc: "Jarra", preco: 20.00, delivery: false },
+  { id: "vinhotaca", cat: "Outras bebidas", nome: "Taça de vinho", desc: "Taça", preco: 10.00, delivery: false }
 ];
