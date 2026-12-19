@@ -13,13 +13,14 @@ window.TNR_CONFIG = {
 
 // Versão do cardápio: aumente este número a cada mudança feita por aqui.
 // Quando o número daqui for maior que o do banco, o cardápio do banco é trocado por este (mantendo os custos já preenchidos no app).
-window.TNR_MENU_VERSAO = 4;
+window.TNR_MENU_VERSAO = 5;
 
 // Ordem das categorias no cardápio
 window.TNR_CATEGORIAS = ["Prato feito", "Porções", "Cervejas", "Refrigerantes", "Outras bebidas", "Sobremesas"];
 
 // Cardápio REAL (montado aos poucos com o Túlio)
 window.TNR_MENU = [
+  { id: "batatacheddar", cat: "Porções", nome: "Batata com cheddar e bacon", desc: "Porção", preco: 30.00, delivery: false },
   { id: "skol600", cat: "Cervejas", nome: "Skol 600 ml", desc: "Garrafa 600 ml", preco: 9.99, delivery: false },
   { id: "brahma600", cat: "Cervejas", nome: "Brahma 600 ml", desc: "Garrafa 600 ml", preco: 11.00, delivery: false },
   { id: "original600", cat: "Cervejas", nome: "Original 600 ml", desc: "Garrafa 600 ml", preco: 12.00, delivery: false },
