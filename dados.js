@@ -13,7 +13,7 @@ window.TNR_CONFIG = {
 
 // Versão do cardápio: aumente este número a cada mudança feita por aqui.
 // Quando o número daqui for maior que o do banco, o cardápio do banco é trocado por este (mantendo os custos já preenchidos no app).
-window.TNR_MENU_VERSAO = 2;
+window.TNR_MENU_VERSAO = 3;
 
 // Ordem das categorias no cardápio
 window.TNR_CATEGORIAS = ["Prato feito", "Porções", "Cervejas", "Refrigerantes", "Outras bebidas", "Sobremesas"];
@@ -28,5 +28,11 @@ window.TNR_MENU = [
   { id: "heineken600", cat: "Cervejas", nome: "Heineken 600 ml", desc: "Garrafa 600 ml", preco: 15.00, delivery: false },
   { id: "originallitrinho", cat: "Cervejas", nome: "Original litrinho", desc: "Litrinho", preco: 5.00, delivery: true },
   { id: "brahmadmlitrinho", cat: "Cervejas", nome: "Brahma Duplo Malte litrinho", desc: "Litrinho", preco: 5.00, delivery: true },
-  { id: "spatenlatao", cat: "Cervejas", nome: "Spaten latão", desc: "Latão", preco: 8.00, delivery: true }
+  { id: "spatenlatao", cat: "Cervejas", nome: "Spaten latão", desc: "Latão", preco: 8.00, delivery: true },
+  { id: "refrilata", cat: "Refrigerantes", nome: "Refrigerante lata", desc: "Lata", preco: 5.50, delivery: true },
+  { id: "refri1l", cat: "Refrigerantes", nome: "Refrigerante 1 litro", desc: "Garrafa 1 L", preco: 8.50, delivery: true },
+  { id: "refri2l", cat: "Refrigerantes", nome: "Refrigerante 2 litros", desc: "Garrafa 2 L", preco: 13.00, delivery: true },
+  { id: "agua", cat: "Outras bebidas", nome: "Água", desc: "", preco: 3.00, delivery: true },
+  { id: "sucocopo", cat: "Outras bebidas", nome: "Suco natural (copo)", desc: "Copo", preco: 8.00, delivery: false },
+  { id: "sucojarra", cat: "Outras bebidas", nome: "Suco natural (jarra)", desc: "Jarra", preco: 20.00, delivery: false }
 ];
