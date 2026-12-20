@@ -27,7 +27,9 @@ window.TNR_CONFIG = {
 
 // Versão do cardápio: aumente este número a cada mudança feita por aqui.
 // Quando o número daqui for maior que o do banco, o cardápio do banco é trocado por este (mantendo os custos já preenchidos no app).
-window.TNR_MENU_VERSAO = 9;
+window.TNR_MENU_VERSAO = 10;
+// ids que devem sair do cardápio do banco na próxima versão
+window.TNR_REMOVER = ["refrilata"];
 
 // Ordem das categorias no cardápio
 window.TNR_CATEGORIAS = ["Festival de buteco", "Prato feito", "Hambúrgueres", "Combos", "Porções", "Cervejas", "Refrigerantes", "Outras bebidas", "Sobremesas"];
@@ -45,7 +47,6 @@ window.TNR_MENU = [
   { id: "originallitrinho", cat: "Cervejas", nome: "Original litrinho", desc: "Litrinho", preco: 5.00, delivery: true },
   { id: "brahmadmlitrinho", cat: "Cervejas", nome: "Brahma Duplo Malte litrinho", desc: "Litrinho", preco: 5.00, delivery: true },
   { id: "spatenlatao", cat: "Cervejas", nome: "Spaten latão", desc: "Latão", preco: 8.00, delivery: true },
-  { id: "refrilata", cat: "Refrigerantes", nome: "Refrigerante lata", desc: "Lata", preco: 5.50, delivery: true },
   { id: "refri1l", cat: "Refrigerantes", nome: "Refrigerante 1 litro", desc: "Garrafa 1 L", preco: 8.50, delivery: true },
   { id: "refri2l", cat: "Refrigerantes", nome: "Refrigerante 2 litros", desc: "Garrafa 2 L", preco: 13.00, delivery: true },
   { id: "copopepsi", cat: "Refrigerantes", nome: "Copo de refrigerante Pepsi", desc: "Copo", preco: 4.00, delivery: false },

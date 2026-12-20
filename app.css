@@ -174,3 +174,18 @@ body.cli{--bg:#fff;--card:#fff;--ink:#2f1d10;--muted:#7a6552;--line:#ecdcc2;--so
 @media(max-width:860px){.split.cmdview{grid-template-columns:minmax(0,1fr)}}
 .kpi small{display:block;font-size:12px;opacity:.8;font-weight:600}
 .resumotit{margin:28px 0 10px}
+#tblMenu td.nm input{min-width:220px}
+@media(max-width:760px){
+#tblMenu thead{display:none}
+#tblMenu,#tblMenu tbody{display:block}
+#tblMenu tr{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;border:1.5px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px;position:relative;background:#fff}
+#tblMenu td{display:flex;flex-direction:column;gap:4px;border:0;padding:0;min-width:0}
+#tblMenu td::before{content:attr(data-l);font-size:12px;font-weight:700;color:var(--muted)}
+#tblMenu td.nm,#tblMenu td[data-l=Categoria]{grid-column:1/-1}
+#tblMenu td.nm input{min-width:0;width:100%;font-size:16px}
+#tblMenu td input:not([type=checkbox]),#tblMenu td select{width:100% !important;font-size:16px}
+#tblMenu td.rm{position:absolute;top:6px;right:6px}#tblMenu td.rm::before{display:none}
+#tblMenu td[data-l=Ativo]{grid-column:1/-1;flex-direction:row;align-items:center;gap:8px;padding-right:40px}
+#tblMenu td[data-l=Restaurante],#tblMenu td[data-l=Delivery]{flex-direction:row;align-items:center;gap:8px}
+#tblMenu td[data-l=Ativo]::before,#tblMenu td[data-l=Restaurante]::before,#tblMenu td[data-l=Delivery]::before{order:2;font-size:14px;color:inherit}
+}

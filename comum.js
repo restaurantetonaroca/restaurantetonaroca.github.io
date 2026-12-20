@@ -42,8 +42,8 @@ const carregarCardapio = async () => {
   menuDoArquivo = aplicarVersaoArquivo() | aplicarAjustesForcados();
   return data.map(r => r.chave);
 };
-// Quando o cardápio do arquivo dados.js é mais novo que o do banco, ele substitui o do banco
-// (os custos já preenchidos no app são mantidos). O app da equipe então grava a versão nova no banco.
+// Quando o dados.js tem versão nova, o cardápio do banco é MANTIDO (o que a equipe mudou no app vale).
+// Só entram os itens novos do arquivo (que o banco nunca viu) e saem os ids de TNR_REMOVER.
 let menuDoArquivo = false;
 // Ajustes que eu (Claude) preciso mudar no banco: TNR_CONFIG.forcar = { versao, ...campos }
 const aplicarAjustesForcados = () => {
@@ -52,8 +52,16 @@ const aplicarAjustesForcados = () => {
 };
 const aplicarVersaoArquivo = () => {
   if ((S.cfg.menuVersao || 0) >= (window.TNR_MENU_VERSAO || 0)) return false;
-  const antigo = Object.fromEntries(S.menu.map(m => [m.id, m]));
-  S.menu = TNR_MENU.map(m => ({ ativo: true, ...m, custo: m.custo ?? antigo[m.id]?.custo ?? 0 }));
+  if (!S.menu.length) S.menu = TNR_MENU.map(m => ({ ativo: true, custo: 0, ...m }));
+  else {
+    const vistos = new Set([...(S.cfg.idsArquivo || []), ...S.menu.map(m => m.id)]);
+    TNR_MENU.filter(m => !vistos.has(m.id)).forEach(m => {
+      const it = { ativo: true, custo: 0, ...m }; let i = S.menu.map(x => x.cat).lastIndexOf(m.cat);
+      i < 0 ? S.menu.push(it) : S.menu.splice(i + 1, 0, it);
+    });
+    const rem = new Set(window.TNR_REMOVER || []); S.menu = S.menu.filter(m => !rem.has(m.id));
+  }
+  S.cfg.idsArquivo = [...new Set([...(S.cfg.idsArquivo || []), ...TNR_MENU.map(m => m.id)])];
   S.cfg.menuVersao = TNR_MENU_VERSAO;
   return true;
 };

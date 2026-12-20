@@ -344,16 +344,16 @@ const rAjustes = () => {
   if (filtroCat && !cs.includes(filtroCat)) filtroCat = "";
   $("filtroMenu").innerHTML = ["", ...ordemCats().filter(c => cs.includes(c))].map(c => `<button class="${c === filtroCat ? "on" : ""}" data-fc="${esc(c)}">${c ? esc(c) : "Todos"}</button>`).join("");
   document.querySelector("#tblMenu tbody").innerHTML = S.menu.map((m, k) => filtroCat && m.cat !== filtroCat ? "" : `<tr data-k="${k}">
-    <td><input type="checkbox" data-f="ativo" ${m.ativo ? "checked" : ""} aria-label="Ativo"></td>
-    <td><input data-f="nome" value="${esc(m.nome)}" aria-label="Nome"><input data-f="desc" value="${esc(m.desc)}" aria-label="Descrição" style="margin-top:4px;font-size:14px"></td>
-    <td><select data-f="cat" aria-label="Categoria">${catList.map(c => `<option${c === m.cat ? " selected" : ""}>${esc(c)}</option>`).join("")}</select></td>
-    <td><input type="checkbox" data-f="local" ${m.local !== false ? "checked" : ""} aria-label="No restaurante"></td>
-    <td><input type="checkbox" data-f="delivery" ${m.delivery !== false ? "checked" : ""} aria-label="No delivery"></td>
-    <td><input data-f="preco" type="number" step="0.1" min="0" value="${m.preco}" style="width:90px" aria-label="Preço no restaurante"></td>
-    <td><input data-f="precoDelivery" type="number" step="0.1" min="0" value="${m.precoDelivery || ""}" placeholder="igual" style="width:90px" aria-label="Preço no delivery"></td>
-    <td><input data-f="custo" type="number" step="0.1" min="0" value="${m.custo || 0}" style="width:96px" aria-label="Custo"></td>
-    <td class="n">${m.preco ? Math.round((1 - (m.custo || 0) / m.preco) * 100) : 0}%</td>
-    <td><button class="x" data-rm="${k}" aria-label="Remover item">×</button></td></tr>`).join("");
+    <td data-l="Ativo"><input type="checkbox" data-f="ativo" ${m.ativo ? "checked" : ""} aria-label="Ativo"></td>
+    <td class="nm" data-l="Item"><input data-f="nome" value="${esc(m.nome)}" aria-label="Nome"><input data-f="desc" value="${esc(m.desc)}" aria-label="Descrição" style="margin-top:4px;font-size:14px"></td>
+    <td data-l="Categoria"><select data-f="cat" aria-label="Categoria">${catList.map(c => `<option${c === m.cat ? " selected" : ""}>${esc(c)}</option>`).join("")}</select></td>
+    <td data-l="Restaurante"><input type="checkbox" data-f="local" ${m.local !== false ? "checked" : ""} aria-label="No restaurante"></td>
+    <td data-l="Delivery"><input type="checkbox" data-f="delivery" ${m.delivery !== false ? "checked" : ""} aria-label="No delivery"></td>
+    <td data-l="Preço restaurante"><input data-f="preco" type="number" step="0.1" min="0" value="${m.preco}" style="width:90px" aria-label="Preço no restaurante"></td>
+    <td data-l="Preço delivery"><input data-f="precoDelivery" type="number" step="0.1" min="0" value="${m.precoDelivery || ""}" placeholder="igual" style="width:90px" aria-label="Preço no delivery"></td>
+    <td data-l="Custo"><input data-f="custo" type="number" step="0.1" min="0" value="${m.custo || 0}" style="width:96px" aria-label="Custo"></td>
+    <td class="n" data-l="Margem">${m.preco ? Math.round((1 - (m.custo || 0) / m.preco) * 100) : 0}%</td>
+    <td class="rm"><button class="x" data-rm="${k}" aria-label="Remover item">×</button></td></tr>`).join("");
 };
 $("tblMenu").addEventListener("change", e => {
   const tr = e.target.closest("tr"), f = e.target.dataset.f; if (!tr || !f) return; const m = S.menu[tr.dataset.k];
