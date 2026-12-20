@@ -27,7 +27,7 @@ window.TNR_CONFIG = {
 
 // Versão do cardápio: aumente este número a cada mudança feita por aqui.
 // Quando o número daqui for maior que o do banco, o cardápio do banco é trocado por este (mantendo os custos já preenchidos no app).
-window.TNR_MENU_VERSAO = 8;
+window.TNR_MENU_VERSAO = 9;
 
 // Ordem das categorias no cardápio
 window.TNR_CATEGORIAS = ["Festival de buteco", "Prato feito", "Hambúrgueres", "Combos", "Porções", "Cervejas", "Refrigerantes", "Outras bebidas", "Sobremesas"];
@@ -48,6 +48,8 @@ window.TNR_MENU = [
   { id: "refrilata", cat: "Refrigerantes", nome: "Refrigerante lata", desc: "Lata", preco: 5.50, delivery: true },
   { id: "refri1l", cat: "Refrigerantes", nome: "Refrigerante 1 litro", desc: "Garrafa 1 L", preco: 8.50, delivery: true },
   { id: "refri2l", cat: "Refrigerantes", nome: "Refrigerante 2 litros", desc: "Garrafa 2 L", preco: 13.00, delivery: true },
+  { id: "copopepsi", cat: "Refrigerantes", nome: "Copo de refrigerante Pepsi", desc: "Copo", preco: 4.00, delivery: false },
+  { id: "copoguarana", cat: "Refrigerantes", nome: "Copo de refrigerante Guaraná", desc: "Copo", preco: 4.00, delivery: false },
   { id: "agua", cat: "Outras bebidas", nome: "Água", desc: "", preco: 3.00, delivery: true },
   { id: "sucocopo", cat: "Outras bebidas", nome: "Suco natural (copo)", desc: "Copo", preco: 8.00, delivery: false },
   { id: "sucojarra", cat: "Outras bebidas", nome: "Suco natural (jarra)", desc: "Jarra", preco: 20.00, delivery: false },
